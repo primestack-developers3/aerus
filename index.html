@@ -242,6 +242,11 @@
 
 Please guide me to Firebase Project Settings &gt; General and help me retrieve or verify only the missing Firebase Web App config values: apiKey and appId. If no Web App is registered yet, explain how to register one and find its config.
 
+Also enable Cloud Firestore for this app and apply user-scoped rules so each signed-in user can read and write only their own /users/{userId}/portfolios/current document. The app stores simulated cash, positions, and closed trades there. Do not make the database publicly readable or writable.
+
+Use this rule inside the Firestore rules service block:
+match /users/{userId}/portfolios/{portfolioId} { allow read, write: if request.auth != null &amp;&amp; request.auth.uid == userId; }
+
 Do not ask for passwords, OAuth client secrets, service-account keys, or other private credentials.</pre>
           </details>
           <p class="mt-4 text-[10px] leading-4 text-gray-600">Google authentication is handled by Firebase. This simulator does not process real trades or payments.</p>
@@ -1044,6 +1049,27 @@ if __name__ == "__main__":
     let selectedBondSymbol = 'US10Y';
     let currentOrderSide = 'BUY';
     let currentPage = 'markets';
+    let portfolioSaveTimer = null;
+
+    function schedulePortfolioSave() {
+      if (typeof window.persistAureusPortfolio !== 'function') return;
+      clearTimeout(portfolioSaveTimer);
+      portfolioSaveTimer = setTimeout(() => window.persistAureusPortfolio(), 400);
+    }
+
+    window.getAureusPortfolioSnapshot = () => ({ cashBalance, openPositions, closedPositions });
+    window.restoreAureusPortfolio = data => {
+      if (!data || !Number.isFinite(data.cashBalance) || !Array.isArray(data.openPositions) || !Array.isArray(data.closedPositions)) return false;
+      cashBalance = data.cashBalance;
+      openPositions = data.openPositions;
+      closedPositions = data.closedPositions;
+      refreshLiveUI();
+      return true;
+    };
+    window.flushAureusPortfolioSave = () => {
+      clearTimeout(portfolioSaveTimer);
+      return window.persistAureusPortfolio?.();
+    };
 
     // Reyval (REYV) Special Rebound State
     const reyvalEngine = {
@@ -1130,38 +1156,66 @@ if __name__ == "__main__":
     // Historical & Live Candlestick Series Store per Asset
     const candleHistoryMap = {};
 
-    function generateInitialCandles(basePrice, isReyval = false) {
+    function createSeededRandom(seed) {
+      let state = 2166136261;
+      for (let i = 0; i < seed.length; i++) state = Math.imul(state ^ seed.charCodeAt(i), 16777619);
+      return () => {
+        state += 0x6D2B79F5;
+        let value = state;
+        value = Math.imul(value ^ (value >>> 15), value | 1);
+        value ^= value + Math.imul(value ^ (value >>> 7), value | 61);
+        return ((value ^ (value >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    function getSynchronizedPrice(symbol, referencePrice, timestamp, isBond = false) {
+      const phase = createSeededRandom(symbol)() * Math.PI * 2;
+      const seconds = timestamp / 1000;
+      const amplitude = symbol === 'REYV' ? 0.035 : isBond ? 0.008 : 0.022;
+      const movement = 0.56 * Math.sin(seconds / 53 + phase)
+        + 0.29 * Math.sin(seconds / 311 + phase * 1.7)
+        + 0.15 * Math.sin(seconds / 1901 + phase * 2.3);
+      return Number(Math.max(isBond ? 70 : 2, referencePrice * (1 + amplitude * movement)).toFixed(2));
+    }
+
+    function generateInitialCandles(basePrice, isReyval = false, seed = 'market') {
       const candles = [];
       let price = basePrice * 0.94;
       let peak = price;
+      const random = createSeededRandom(seed);
       for (let i = 0; i < 48; i++) {
         const open = price;
-        let movePct = (Math.random() - 0.48) * 0.024;
+        let movePct = (random() - 0.48) * 0.024;
         if (isReyval) {
           if (open > peak) peak = open;
           if ((peak - open) / peak >= 0.03) {
-            movePct = 0.015 + Math.random() * 0.018; // Rebound into profit
+            movePct = 0.015 + random() * 0.018;
           }
         }
         const close = Number(Math.max(1, open * (1 + movePct)).toFixed(2));
-        const high = Number((Math.max(open, close) * (1 + Math.random() * 0.008)).toFixed(2));
-        const low = Number((Math.min(open, close) * (1 - Math.random() * 0.008)).toFixed(2));
+        const high = Number((Math.max(open, close) * (1 + random() * 0.008)).toFixed(2));
+        const low = Number((Math.min(open, close) * (1 - random() * 0.008)).toFixed(2));
         candles.push({ open, high, low, close });
         price = close;
       }
       return candles;
     }
 
+    allStocks.forEach(s => { s.referencePrice = s.price; });
+
     // Initialize candles for featured stocks & all bonds
     allStocks.slice(0, 40).forEach(s => {
-      candleHistoryMap[s.symbol] = generateInitialCandles(s.price, s.isReyval);
+      candleHistoryMap[s.symbol] = generateInitialCandles(s.price, s.isReyval, s.symbol);
       const last = candleHistoryMap[s.symbol].at(-1);
       s.price = last.close;
+      s.referencePrice = last.close;
     });
     allBonds.forEach(b => {
-      candleHistoryMap[b.symbol] = generateInitialCandles(b.price, false);
+      candleHistoryMap[b.symbol] = generateInitialCandles(b.price, false, b.symbol);
       const last = candleHistoryMap[b.symbol].at(-1);
       b.price = last.close;
+      b.referencePrice = last.close;
+      b.referenceYield = b.yield;
     });
 
     function getAssetBySymbol(sym) {
@@ -1175,7 +1229,7 @@ if __name__ == "__main__":
     function ensureCandlesForSymbol(sym) {
       if (!candleHistoryMap[sym]) {
         const asset = getAssetBySymbol(sym);
-        candleHistoryMap[sym] = generateInitialCandles(asset ? asset.price : 100, sym === 'REYV');
+        candleHistoryMap[sym] = generateInitialCandles(asset ? asset.price : 100, sym === 'REYV', sym);
       }
       return candleHistoryMap[sym];
     }
@@ -1184,65 +1238,36 @@ if __name__ == "__main__":
     // 2. LIVE SIMULATION TICKER (STOCKS, REYVAL REBOUND & 24/7 BONDS)
     // ---------------------------------------------------------
     function simulationTick() {
+      const timestamp = Date.now();
       // 1. Update Reyval (REYV) with continuous profit rate & 3% drawdown rebound logic
       const reyv = allStocks.find(s => s.symbol === 'REYV');
       if (reyv) {
-        // Continuously vary Reyval's profit rate between 0.6% and 2.8%
-        reyvalEngine.profitRate = Number((0.008 + Math.abs(Math.sin(Date.now() / 3500)) * 0.021).toFixed(4));
-
-        if (reyv.price > reyvalEngine.localPeak) {
-          reyvalEngine.localPeak = reyv.price;
+        reyv.price = getSynchronizedPrice(reyv.symbol, reyv.referencePrice, timestamp);
+        reyvalEngine.localPeak = reyv.price;
+        for (let minute = 1; minute <= 60; minute++) {
+          reyvalEngine.localPeak = Math.max(reyvalEngine.localPeak,
+            getSynchronizedPrice(reyv.symbol, reyv.referencePrice, timestamp - minute * 60000));
         }
         const drawdown = (reyvalEngine.localPeak - reyv.price) / reyvalEngine.localPeak;
-
-        if (drawdown >= 0.03) {
-          reyvalEngine.rebounding = true;
-          reyvalEngine.reboundTicksLeft = 6;
-        }
-
-        let deltaPct = 0;
-        if (reyvalEngine.rebounding && reyvalEngine.reboundTicksLeft > 0) {
-          // Guaranteed strong profit rebound after 3% loss
-          deltaPct = reyvalEngine.profitRate * (0.9 + Math.random() * 0.5);
-          reyvalEngine.reboundTicksLeft--;
-          if (reyvalEngine.reboundTicksLeft === 0) {
-            reyvalEngine.rebounding = false;
-            reyvalEngine.localPeak = reyv.price * (1 + deltaPct);
-          }
-        } else {
-          // Normal upward-biased oscillation with occasional dips to test 3% threshold
-          deltaPct = (Math.random() - 0.44) * 0.014;
-        }
-
-        const newPrice = Number(Math.max(10, reyv.price * (1 + deltaPct)).toFixed(2));
-        appendCandleTick('REYV', newPrice);
-        reyv.price = newPrice;
+        reyvalEngine.profitRate = Number((0.008 + Math.abs(Math.sin(timestamp / 3500)) * 0.021).toFixed(4));
+        reyvalEngine.rebounding = drawdown >= 0.03;
+        reyvalEngine.reboundTicksLeft = reyvalEngine.rebounding ? 6 : 0;
+        appendCandleTick('REYV', reyv.price);
       }
 
-      // 2. Update other Top 500 stocks
+      // Quotes are derived from UTC time, so every client follows the same market path.
       for (let i = 0; i < allStocks.length; i++) {
         const st = allStocks[i];
         if (st.symbol === 'REYV') continue;
-        // Update top 40 every tick, and sample across the remaining 460
-        if (i < 40 || Math.random() < 0.25) {
-          const swing = (Math.random() - 0.492) * 0.015;
-          const nextPrice = Number(Math.max(2, st.price * (1 + swing)).toFixed(2));
-          if (candleHistoryMap[st.symbol]) {
-            appendCandleTick(st.symbol, nextPrice);
-          }
-          st.price = nextPrice;
-        }
+        st.price = getSynchronizedPrice(st.symbol, st.referencePrice, timestamp);
+        if (candleHistoryMap[st.symbol]) appendCandleTick(st.symbol, st.price);
       }
 
-      // 3. Update 24/7 Bonds continuously
+      // Bond yields move inversely to their globally synchronized prices.
       allBonds.forEach(bond => {
-        const bondSwing = (Math.random() - 0.49) * 0.0045;
-        const nextPrice = Number(Math.max(70, Math.min(125, bond.price * (1 + bondSwing))).toFixed(2));
-        // Inverse relationship between bond price and yield
-        const yieldShift = -bondSwing * 18;
-        bond.yield = Number(Math.max(1.5, bond.yield + yieldShift).toFixed(2));
-        appendCandleTick(bond.symbol, nextPrice);
-        bond.price = nextPrice;
+        bond.price = getSynchronizedPrice(bond.symbol, bond.referencePrice, timestamp, true);
+        bond.yield = Number(Math.max(1.5, bond.referenceYield - ((bond.price / bond.referencePrice) - 1) * 18).toFixed(2));
+        appendCandleTick(bond.symbol, bond.price);
       });
 
       // Refresh UI elements across active views
@@ -1645,6 +1670,7 @@ if __name__ == "__main__":
       }
 
       refreshLiveUI();
+      schedulePortfolioSave();
     }
 
     function closePositionImmediately(symbol) {
@@ -1669,6 +1695,7 @@ if __name__ == "__main__":
       addTapeEntry('CLOSE', symbol, pos.qty, asset.price);
       showToast(`Closed ${symbol} position (${pnl >= 0 ? '+' : ''}$${pnl.toFixed(2)})`, pnl >= 0 ? 'green' : 'red');
       refreshLiveUI();
+      schedulePortfolioSave();
     }
 
     function quickBuySelectedBond() {
@@ -1697,6 +1724,7 @@ if __name__ == "__main__":
       addTapeEntry('BUY BOND', bond.symbol, qty, bond.price);
       showToast(`Purchased ${qty} units of ${bond.symbol} (24/7 Bond)`, 'green');
       refreshLiveUI();
+      schedulePortfolioSave();
     }
 
     function resetPortfolioSimulation() {
@@ -1705,6 +1733,7 @@ if __name__ == "__main__":
       closedPositions = [];
       showToast('Portfolio reset to $100,000.00 initial capital.', 'gold');
       refreshLiveUI();
+      schedulePortfolioSave();
     }
 
     // ---------------------------------------------------------
@@ -2168,6 +2197,7 @@ if __name__ == "__main__":
   <script type="module">
     import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js';
     import { getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
+    import { doc, getDoc, getFirestore, serverTimestamp, setDoc } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js';
 
     const config = window.AUREUS_FIREBASE_CONFIG;
     const requiredConfig = ['apiKey', 'authDomain', 'projectId', 'appId'];
@@ -2212,7 +2242,33 @@ if __name__ == "__main__":
       try {
         const app = initializeApp(config);
         const auth = getAuth(app);
+        const db = getFirestore(app);
         const googleProvider = new GoogleAuthProvider();
+        let activeUser = null;
+
+        window.persistAureusPortfolio = async () => {
+          if (!activeUser) return false;
+          const portfolio = window.getAureusPortfolioSnapshot();
+          const localPortfolioKey = `aureus-portfolio-${activeUser.uid}`;
+          try {
+            localStorage.setItem(localPortfolioKey, JSON.stringify(portfolio));
+          } catch (error) {
+            console.warn('Unable to write the local AUREUS portfolio backup.', error);
+          }
+          try {
+            const portfolioRef = doc(db, 'users', activeUser.uid, 'portfolios', 'current');
+            await setDoc(portfolioRef, {
+              ...portfolio,
+              updatedAt: serverTimestamp()
+            });
+            return true;
+          } catch (error) {
+            console.error('Unable to save the AUREUS portfolio to Firestore.', error);
+            showToast('Cloud portfolio save failed. Check Firestore setup and rules.', 'red');
+            return false;
+          }
+        };
+
         signInButton.disabled = false;
         setStatus('Firebase connected. Google sign-in is ready.', 'green');
 
@@ -2238,17 +2294,53 @@ if __name__ == "__main__":
 
         document.getElementById('auth-signout').addEventListener('click', async () => {
           try {
+            await window.flushAureusPortfolioSave();
             await signOut(auth);
           } catch {
             showToast('Sign-out failed. Please try again.', 'red');
           }
         });
 
-        onAuthStateChanged(auth, user => {
+        onAuthStateChanged(auth, async user => {
+          activeUser = user;
           if (user) {
+            setStatus('Loading your saved portfolio from the cloud.');
+            let storageAvailable = true;
+            const localPortfolioKey = `aureus-portfolio-${user.uid}`;
+            let localPortfolio = null;
+            try {
+              localPortfolio = JSON.parse(localStorage.getItem(localPortfolioKey) || 'null');
+            } catch (error) {
+              console.warn('Unable to read the local AUREUS portfolio backup.', error);
+            }
+            try {
+              const portfolioRef = doc(db, 'users', user.uid, 'portfolios', 'current');
+              const portfolioSnapshot = await getDoc(portfolioRef);
+              if (activeUser !== user) return;
+              if (portfolioSnapshot.exists()) {
+                storageAvailable = window.restoreAureusPortfolio(portfolioSnapshot.data());
+                if (storageAvailable) {
+                  try {
+                    localStorage.setItem(localPortfolioKey, JSON.stringify(window.getAureusPortfolioSnapshot()));
+                  } catch (error) {
+                    console.warn('Unable to refresh the local AUREUS portfolio backup.', error);
+                  }
+                }
+              } else {
+                if (localPortfolio) window.restoreAureusPortfolio(localPortfolio);
+                storageAvailable = await window.persistAureusPortfolio();
+              }
+            } catch (error) {
+              console.error('Unable to load the AUREUS portfolio from Firestore.', error);
+              storageAvailable = false;
+              if (localPortfolio) window.restoreAureusPortfolio(localPortfolio);
+            }
+            if (activeUser !== user) return;
             document.getElementById('authenticated-user-name').textContent = user.displayName || user.email || 'Google user';
             authScreen.classList.add('hidden');
             appShell.classList.remove('hidden');
+            if (storageAvailable) setStatus('Signed in. Your portfolio is synced to this account.', 'green');
+            else setStatus('Signed in, but cloud saving is unavailable. Enable Firestore and verify its security rules.', 'red');
           } else {
             appShell.classList.add('hidden');
             authScreen.classList.remove('hidden');
