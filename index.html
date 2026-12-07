@@ -242,10 +242,33 @@
 
 Please guide me to Firebase Project Settings &gt; General and help me retrieve or verify only the missing Firebase Web App config values: apiKey and appId. If no Web App is registered yet, explain how to register one and find its config.
 
-Also enable Cloud Firestore for this app and apply user-scoped rules so each signed-in user can read and write only their own /users/{userId}/portfolios/current document. The app stores simulated cash, positions, and closed trades there. Do not make the database publicly readable or writable.
+Enable Cloud Firestore and publish these Firestore rules:
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{userId}/portfolios/{portfolioId} { allow read, write: if request.auth != null &amp;&amp; request.auth.uid == userId; }
+    match /users/{userId}/profile/{profileId} { allow read, write: if request.auth != null &amp;&amp; request.auth.uid == userId; }
+    match /leaderboard/{userId} {
+      allow read: if request.auth != null;
+      allow create, update, delete: if request.auth != null &amp;&amp; request.auth.uid == userId;
+    }
+  }
+}
 
-Use this rule inside the Firestore rules service block:
-match /users/{userId}/portfolios/{portfolioId} { allow read, write: if request.auth != null &amp;&amp; request.auth.uid == userId; }
+Enable Firebase Storage and publish these Storage rules:
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /profile-pictures/{userId}/{fileName} {
+      allow read: if request.auth != null;
+      allow write: if request.auth != null &amp;&amp; request.auth.uid == userId
+        &amp;&amp; request.resource.size &lt; 5 * 1024 * 1024
+        &amp;&amp; request.resource.contentType.matches('image/.*');
+    }
+  }
+}
+
+Do not make the database or storage publicly writable. Leaderboard scores are client-reported simulation values, not verified financial results.
 
 Do not ask for passwords, OAuth client secrets, service-account keys, or other private credentials.</pre>
           </details>
@@ -293,6 +316,9 @@ Do not ask for passwords, OAuth client secrets, service-account keys, or other p
         <button data-page="portfolio" onclick="switchPage('portfolio')" class="nav-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all flex items-center gap-2 whitespace-nowrap text-gray-400 hover:text-white hover:bg-white/5 border border-transparent">
           <span>Portfolio</span>
         </button>
+        <button data-page="leaderboard" onclick="switchPage('leaderboard')" class="nav-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all flex items-center gap-2 whitespace-nowrap text-gray-400 hover:text-white hover:bg-white/5 border border-transparent">
+          <span>Leaderboard</span>
+        </button>
         <button data-page="advisor" onclick="switchPage('advisor')" class="nav-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all flex items-center gap-2 whitespace-nowrap text-gray-400 hover:text-white hover:bg-white/5 border border-transparent">
           <span>Tutorials &amp; AI Advisor</span>
         </button>
@@ -311,6 +337,14 @@ Do not ask for passwords, OAuth client secrets, service-account keys, or other p
         </div>
       </div>
       <div class="flex items-center gap-2.5 border-l border-white/10 pl-3">
+        <button id="profile-picture-button" type="button" title="Upload profile picture" aria-label="Upload profile picture" class="relative w-9 h-9 shrink-0 overflow-hidden rounded-full border border-gold/40 bg-[#17191e] text-xs font-bold text-gold-light hover:border-gold focus:outline-none focus:ring-2 focus:ring-gold">
+          <img id="profile-picture-image" alt="Profile picture" class="hidden w-full h-full object-cover" />
+          <span id="profile-picture-fallback">?</span>
+          <span class="absolute bottom-0 right-0 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-gold text-black" aria-hidden="true">
+            <svg class="h-2 w-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3"/></svg>
+          </span>
+        </button>
+        <input id="profile-picture-input" type="file" accept="image/*" class="hidden" />
         <div class="hidden sm:block text-right max-w-40">
           <div class="text-[9px] uppercase tracking-wider text-gray-500">Signed in</div>
           <div id="authenticated-user-name" class="truncate text-xs font-medium text-gray-200">Google user</div>
@@ -523,11 +557,6 @@ Do not ask for passwords, OAuth client secrets, service-account keys, or other p
               </div>
             </div>
 
-            <!-- Market Volatility / Quick Turn Controls -->
-            <div class="flex items-center gap-2">
-              <button onclick="injectMarketTurn('surge')" class="px-3 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 text-xs font-mono transition">+ Quick Rally</button>
-              <button onclick="injectMarketTurn('dip')" class="px-3 py-1.5 rounded-lg bg-red-500/15 hover:bg-red-500/25 border border-red-500/40 text-red-300 text-xs font-mono transition">- Quick Dip</button>
-            </div>
           </div>
 
           <!-- Candlestick Chart Canvas Container -->
@@ -840,7 +869,43 @@ Do not ask for passwords, OAuth client secrets, service-account keys, or other p
     </section>
 
     <!-- ========================================================= -->
-    <!-- PAGE 5: TUTORIALS (YT + BOND GUIDE) & PYTHON AI ADVISOR   -->
+    <!-- PAGE 5: WORLDWIDE LEADERBOARD                            -->
+    <!-- ========================================================= -->
+    <section id="page-leaderboard" class="page-view hidden space-y-6">
+      <div class="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p class="font-mono text-[10px] uppercase tracking-[0.18em] text-gold mb-2">Global rankings</p>
+          <h1 class="text-2xl font-extrabold text-white">AUREUS Leaderboard</h1>
+          <p class="text-xs text-gray-400 mt-1">Compete by simulated portfolio value with signed-in traders worldwide.</p>
+        </div>
+        <button id="leaderboard-refresh" type="button" class="px-3.5 py-2 rounded-lg border border-white/15 bg-white/5 hover:bg-white/10 text-xs font-semibold text-gray-200 transition">Refresh rankings</button>
+      </div>
+
+      <div class="panel-glass rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
+        <p class="text-xs text-gray-300">Rankings use total portfolio value, starting from $100,000.</p>
+        <p class="text-[11px] text-gray-500">Your display name, profile photo, and simulated score are visible to signed-in users. Scores are client-reported and for simulation only.</p>
+      </div>
+
+      <div class="overflow-x-auto rounded-xl border border-white/10 bg-[#0b0c0f]/80">
+        <table class="w-full text-left border-collapse">
+          <thead class="bg-[#111318] border-b border-gold/25 text-[11px] font-mono text-gray-400 uppercase">
+            <tr>
+              <th class="py-3 px-4 w-20">Rank</th>
+              <th class="py-3 px-4">Trader</th>
+              <th class="py-3 px-4 text-right">Portfolio Value</th>
+              <th class="py-3 px-4 text-right">Return</th>
+              <th class="py-3 px-4 text-right hidden sm:table-cell">Last Updated</th>
+            </tr>
+          </thead>
+          <tbody id="leaderboard-tbody" class="divide-y divide-white/5 text-xs font-mono">
+            <tr><td colspan="5" id="leaderboard-status" class="py-8 text-center text-gray-500">Sign in to load worldwide rankings.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- PAGE 6: TUTORIALS (YT + BOND GUIDE) & PYTHON AI ADVISOR   -->
     <!-- ========================================================= -->
     <section id="page-advisor" class="page-view hidden space-y-6">
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
@@ -1058,6 +1123,17 @@ if __name__ == "__main__":
     }
 
     window.getAureusPortfolioSnapshot = () => ({ cashBalance, openPositions, closedPositions });
+    window.getAureusLeaderboardScore = () => {
+      const holdingsValue = openPositions.reduce((sum, position) => {
+        const asset = getAssetBySymbol(position.symbol);
+        return sum + (asset ? asset.price : position.avgPrice) * position.qty;
+      }, 0);
+      const portfolioValue = Number((cashBalance + holdingsValue).toFixed(2));
+      return {
+        portfolioValue,
+        returnPercent: Number((((portfolioValue - INITIAL_CASH) / INITIAL_CASH) * 100).toFixed(2))
+      };
+    };
     window.restoreAureusPortfolio = data => {
       if (!data || !Number.isFinite(data.cashBalance) || !Array.isArray(data.openPositions) || !Array.isArray(data.closedPositions)) return false;
       cashBalance = data.cashBalance;
@@ -1169,13 +1245,23 @@ if __name__ == "__main__":
     }
 
     function getSynchronizedPrice(symbol, referencePrice, timestamp, isBond = false) {
-      const phase = createSeededRandom(symbol)() * Math.PI * 2;
-      const seconds = timestamp / 1000;
-      const amplitude = symbol === 'REYV' ? 0.035 : isBond ? 0.008 : 0.022;
-      const movement = 0.56 * Math.sin(seconds / 53 + phase)
-        + 0.29 * Math.sin(seconds / 311 + phase * 1.7)
-        + 0.15 * Math.sin(seconds / 1901 + phase * 2.3);
-      return Number(Math.max(isBond ? 70 : 2, referencePrice * (1 + amplitude * movement)).toFixed(2));
+      const currentSecond = Math.floor(timestamp / 1000);
+      const lookbackSeconds = 24;
+      const volatilityScale = isBond ? 0.08 : 1;
+      let cumulativeLogReturn = 0;
+
+      for (let offset = lookbackSeconds - 1; offset >= 0; offset--) {
+        const stepRandom = createSeededRandom(`${symbol}:${currentSecond - offset}`);
+        const direction = stepRandom() < 0.5 ? -1 : 1;
+        let stepReturn = direction * (0.002 + stepRandom() * 0.003) * volatilityScale;
+        if (!isBond && stepRandom() < 0.018) {
+          stepReturn += direction * (0.01 + stepRandom() * 0.025);
+        }
+        cumulativeLogReturn += Math.log1p(stepReturn);
+      }
+
+      const price = referencePrice * Math.exp(cumulativeLogReturn);
+      return Number(Math.max(isBond ? 70 : 2, price).toFixed(2));
     }
 
     function generateInitialCandles(basePrice, isReyval = false, seed = 'market') {
@@ -1185,11 +1271,13 @@ if __name__ == "__main__":
       const random = createSeededRandom(seed);
       for (let i = 0; i < 48; i++) {
         const open = price;
-        let movePct = (random() - 0.48) * 0.024;
+        const direction = random() < 0.5 ? -1 : 1;
+        let movePct = direction * (0.002 + random() * 0.003);
+        if (random() < 0.05) movePct += direction * (0.01 + random() * 0.02);
         if (isReyval) {
           if (open > peak) peak = open;
           if ((peak - open) / peak >= 0.03) {
-            movePct = 0.015 + random() * 0.018;
+            movePct = 0.01 + random() * 0.02;
           }
         }
         const close = Number(Math.max(1, open * (1 + movePct)).toFixed(2));
@@ -1307,19 +1395,6 @@ if __name__ == "__main__":
       reyvalEngine.reboundTicksLeft = 7;
       showToast('Reyval (REYV) hit -3.2% threshold! Auto-Rebound Profit Engine triggered.', 'gold');
       refreshLiveUI();
-    }
-
-    function injectMarketTurn(direction) {
-      const asset = getAssetBySymbol(selectedTerminalSymbol);
-      if (!asset) return;
-      const pct = direction === 'surge' ? 0.028 : -0.028;
-      const targetObj = allStocks.find(s => s.symbol === selectedTerminalSymbol) || allBonds.find(b => b.symbol === selectedTerminalSymbol);
-      if (targetObj) {
-        targetObj.price = Number(Math.max(1, targetObj.price * (1 + pct)).toFixed(2));
-        appendCandleTick(targetObj.symbol, targetObj.price);
-        showToast(`${targetObj.symbol} quick market ${direction === 'surge' ? 'rally (+2.8%)' : 'dip (-2.8%)'} simulated.`, direction === 'surge' ? 'green' : 'red');
-        refreshLiveUI();
-      }
     }
 
     // ---------------------------------------------------------
@@ -1754,6 +1829,7 @@ if __name__ == "__main__":
       });
 
       refreshLiveUI();
+      if (pageId === 'leaderboard') window.loadAureusLeaderboard?.();
     }
 
     function openAssetInTerminal(symbol) {
@@ -2197,7 +2273,8 @@ if __name__ == "__main__":
   <script type="module">
     import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js';
     import { getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
-    import { doc, getDoc, getFirestore, serverTimestamp, setDoc } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js';
+    import { collection, doc, getDoc, getDocs, getFirestore, limit, orderBy, query, serverTimestamp, setDoc } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js';
+    import { getDownloadURL, getStorage, ref as storageRef, uploadBytes } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-storage.js';
 
     const config = window.AUREUS_FIREBASE_CONFIG;
     const requiredConfig = ['apiKey', 'authDomain', 'projectId', 'appId'];
@@ -2243,8 +2320,187 @@ if __name__ == "__main__":
         const app = initializeApp(config);
         const auth = getAuth(app);
         const db = getFirestore(app);
+        const storage = getStorage(app);
         const googleProvider = new GoogleAuthProvider();
         let activeUser = null;
+        let activeProfilePhotoUrl = '';
+
+        const profileImage = document.getElementById('profile-picture-image');
+        const profileFallback = document.getElementById('profile-picture-fallback');
+        const profilePictureButton = document.getElementById('profile-picture-button');
+        const profilePictureInput = document.getElementById('profile-picture-input');
+        const getDisplayName = user => user.displayName || user.email?.split('@')[0] || 'Trader';
+
+        function setProfilePicture(photoUrl, displayName) {
+          const initials = displayName.trim().split(/\s+/).slice(0, 2).map(part => part[0]).join('').toUpperCase() || '?';
+          profileFallback.textContent = initials;
+          profileImage.onerror = () => {
+            profileImage.classList.add('hidden');
+            profileFallback.classList.remove('hidden');
+          };
+          if (typeof photoUrl === 'string' && photoUrl.startsWith('https://')) {
+            profileImage.src = photoUrl;
+            profileImage.classList.remove('hidden');
+            profileFallback.classList.add('hidden');
+          } else {
+            profileImage.removeAttribute('src');
+            profileImage.classList.add('hidden');
+            profileFallback.classList.remove('hidden');
+          }
+        }
+
+        async function publishLeaderboardEntry() {
+          if (!activeUser) return false;
+          try {
+            const score = window.getAureusLeaderboardScore();
+            await setDoc(doc(db, 'leaderboard', activeUser.uid), {
+              uid: activeUser.uid,
+              displayName: getDisplayName(activeUser),
+              photoURL: activeProfilePhotoUrl || activeUser.photoURL || '',
+              ...score,
+              updatedAt: serverTimestamp()
+            });
+            return true;
+          } catch (error) {
+            console.error('Unable to publish the AUREUS leaderboard score.', error);
+            return false;
+          }
+        }
+
+        window.loadAureusLeaderboard = async () => {
+          const tableBody = document.getElementById('leaderboard-tbody');
+          const setMessage = message => {
+            tableBody.replaceChildren();
+            const row = document.createElement('tr');
+            const cell = document.createElement('td');
+            cell.colSpan = 5;
+            cell.className = 'py-8 text-center text-gray-500';
+            cell.textContent = message;
+            row.appendChild(cell);
+            tableBody.appendChild(row);
+          };
+
+          if (!activeUser) {
+            setMessage('Sign in to load worldwide rankings.');
+            return;
+          }
+
+          setMessage('Loading rankings...');
+          try {
+            const leaderboardQuery = query(collection(db, 'leaderboard'), orderBy('portfolioValue', 'desc'), limit(100));
+            const snapshot = await getDocs(leaderboardQuery);
+            if (!snapshot.size) {
+              setMessage('No rankings yet. Your account will appear after your first score is published.');
+              return;
+            }
+
+            tableBody.replaceChildren();
+            snapshot.docs.forEach((entrySnapshot, index) => {
+              const entry = entrySnapshot.data();
+              const row = document.createElement('tr');
+              row.className = entrySnapshot.id === activeUser.uid ? 'bg-gold/10' : 'hover:bg-white/[0.03]';
+
+              const rankCell = document.createElement('td');
+              rankCell.className = 'py-3 px-4 font-bold text-gold-light';
+              rankCell.textContent = `#${index + 1}`;
+
+              const traderCell = document.createElement('td');
+              traderCell.className = 'py-3 px-4';
+              const trader = document.createElement('div');
+              trader.className = 'flex items-center gap-3';
+              const avatar = document.createElement('div');
+              avatar.className = 'w-9 h-9 shrink-0 overflow-hidden rounded-full border border-white/10 bg-[#17191e] flex items-center justify-center text-[10px] font-bold text-gold-light';
+              const initials = String(entry.displayName || 'Trader').trim().split(/\s+/).slice(0, 2).map(part => part[0]).join('').toUpperCase() || '?';
+              avatar.textContent = initials;
+              if (typeof entry.photoURL === 'string' && entry.photoURL.startsWith('https://')) {
+                const image = document.createElement('img');
+                image.src = entry.photoURL;
+                image.alt = '';
+                image.className = 'w-full h-full object-cover';
+                image.onerror = () => { image.remove(); avatar.textContent = initials; };
+                avatar.replaceChildren(image);
+              }
+              const traderName = document.createElement('span');
+              traderName.className = 'font-semibold text-white';
+              traderName.textContent = entry.displayName || 'Trader';
+              trader.append(avatar, traderName);
+              if (entrySnapshot.id === activeUser.uid) {
+                const youLabel = document.createElement('span');
+                youLabel.className = 'text-[9px] uppercase tracking-wider text-gold';
+                youLabel.textContent = 'You';
+                trader.appendChild(youLabel);
+              }
+              traderCell.appendChild(trader);
+
+              const valueCell = document.createElement('td');
+              valueCell.className = 'py-3 px-4 text-right text-gold-light';
+              valueCell.textContent = `$${Number(entry.portfolioValue || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+              const returnCell = document.createElement('td');
+              const returnPercent = Number(entry.returnPercent || 0);
+              returnCell.className = `py-3 px-4 text-right ${returnPercent >= 0 ? 'text-emerald-400' : 'text-red-400'}`;
+              returnCell.textContent = `${returnPercent >= 0 ? '+' : ''}${returnPercent.toFixed(2)}%`;
+
+              const updatedCell = document.createElement('td');
+              updatedCell.className = 'py-3 px-4 text-right text-gray-500 hidden sm:table-cell';
+              const updatedAt = entry.updatedAt?.toDate?.();
+              updatedCell.textContent = updatedAt ? updatedAt.toLocaleString() : 'Just now';
+
+              row.append(rankCell, traderCell, valueCell, returnCell, updatedCell);
+              tableBody.appendChild(row);
+            });
+          } catch (error) {
+            console.error('Unable to load AUREUS leaderboard rankings.', error);
+            setMessage('Rankings unavailable. Check Firestore setup and leaderboard read rules.');
+          }
+        };
+
+        profilePictureButton.addEventListener('click', () => profilePictureInput.click());
+        profilePictureInput.addEventListener('change', async () => {
+          const file = profilePictureInput.files?.[0];
+          if (!file || !activeUser) return;
+          if (!file.type.startsWith('image/') || file.size > 5 * 1024 * 1024) {
+            showToast('Choose an image file smaller than 5 MB.', 'red');
+            profilePictureInput.value = '';
+            return;
+          }
+          try {
+            const bitmap = await createImageBitmap(file);
+            const scale = Math.min(1, 512 / Math.max(bitmap.width, bitmap.height));
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+            canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+            canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+            bitmap.close();
+            const compressedImage = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.86));
+            if (!compressedImage) throw new Error('Image compression failed.');
+
+            const user = activeUser;
+            const imageRef = storageRef(storage, `profile-pictures/${user.uid}/avatar.jpg`);
+            await uploadBytes(imageRef, compressedImage, { contentType: 'image/jpeg' });
+            const photoURL = await getDownloadURL(imageRef);
+            await setDoc(doc(db, 'users', user.uid, 'profile', 'current'), {
+              displayName: getDisplayName(user),
+              photoURL,
+              updatedAt: serverTimestamp()
+            }, { merge: true });
+            if (activeUser !== user) return;
+            activeProfilePhotoUrl = photoURL;
+            setProfilePicture(photoURL, getDisplayName(user));
+            await publishLeaderboardEntry();
+            showToast('Profile picture updated.', 'green');
+          } catch (error) {
+            console.error('Unable to upload the profile picture.', error);
+            showToast('Picture upload failed. Check Firebase Storage setup and rules.', 'red');
+          } finally {
+            profilePictureInput.value = '';
+          }
+        });
+
+        document.getElementById('leaderboard-refresh').addEventListener('click', () => window.loadAureusLeaderboard());
+        window.setInterval(() => {
+          if (activeUser) publishLeaderboardEntry();
+        }, 30000);
 
         window.persistAureusPortfolio = async () => {
           if (!activeUser) return false;
@@ -2261,6 +2517,7 @@ if __name__ == "__main__":
               ...portfolio,
               updatedAt: serverTimestamp()
             });
+            await publishLeaderboardEntry();
             return true;
           } catch (error) {
             console.error('Unable to save the AUREUS portfolio to Firestore.', error);
@@ -2304,6 +2561,8 @@ if __name__ == "__main__":
         onAuthStateChanged(auth, async user => {
           activeUser = user;
           if (user) {
+            activeProfilePhotoUrl = '';
+            setProfilePicture('', getDisplayName(user));
             setStatus('Loading your saved portfolio from the cloud.');
             let storageAvailable = true;
             const localPortfolioKey = `aureus-portfolio-${user.uid}`;
@@ -2330,18 +2589,26 @@ if __name__ == "__main__":
                 if (localPortfolio) window.restoreAureusPortfolio(localPortfolio);
                 storageAvailable = await window.persistAureusPortfolio();
               }
+              const profileSnapshot = await getDoc(doc(db, 'users', user.uid, 'profile', 'current'));
+              if (activeUser !== user) return;
+              activeProfilePhotoUrl = profileSnapshot.exists() ? profileSnapshot.data().photoURL || '' : '';
             } catch (error) {
               console.error('Unable to load the AUREUS portfolio from Firestore.', error);
               storageAvailable = false;
               if (localPortfolio) window.restoreAureusPortfolio(localPortfolio);
             }
             if (activeUser !== user) return;
-            document.getElementById('authenticated-user-name').textContent = user.displayName || user.email || 'Google user';
+            const displayName = getDisplayName(user);
+            document.getElementById('authenticated-user-name').textContent = displayName;
+            setProfilePicture(activeProfilePhotoUrl || user.photoURL || '', displayName);
             authScreen.classList.add('hidden');
             appShell.classList.remove('hidden');
+            await publishLeaderboardEntry();
             if (storageAvailable) setStatus('Signed in. Your portfolio is synced to this account.', 'green');
             else setStatus('Signed in, but cloud saving is unavailable. Enable Firestore and verify its security rules.', 'red');
           } else {
+            activeProfilePhotoUrl = '';
+            setProfilePicture('', 'Google user');
             appShell.classList.add('hidden');
             authScreen.classList.remove('hidden');
             signInButton.disabled = false;
