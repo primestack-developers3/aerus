@@ -883,7 +883,10 @@ Do not ask for passwords, OAuth client secrets, service-account keys, or other p
 
       <div class="panel-glass rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
         <p class="text-xs text-gray-300">Rankings use total portfolio value, starting from $100,000.</p>
-        <p class="text-[11px] text-gray-500">Your display name, profile photo, and simulated score are visible to signed-in users. Scores are client-reported and for simulation only.</p>
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1">
+          <span id="leaderboard-live-count" class="text-[11px] font-mono text-emerald-400">Live presence connects when signed in.</span>
+          <p class="text-[11px] text-gray-500">Name, photo, and simulated score are visible to signed-in users. Offline status appears after 90 seconds without a heartbeat.</p>
+        </div>
       </div>
 
       <div class="overflow-x-auto rounded-xl border border-white/10 bg-[#0b0c0f]/80">
@@ -2273,7 +2276,7 @@ if __name__ == "__main__":
   <script type="module">
     import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js';
     import { getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
-    import { collection, doc, getDoc, getDocs, getFirestore, limit, orderBy, query, serverTimestamp, setDoc } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js';
+    import { collection, doc, getDoc, getFirestore, limit, onSnapshot, orderBy, query, serverTimestamp, setDoc } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js';
     import { getDownloadURL, getStorage, ref as storageRef, uploadBytes } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-storage.js';
 
     const config = window.AUREUS_FIREBASE_CONFIG;
@@ -2324,6 +2327,8 @@ if __name__ == "__main__":
         const googleProvider = new GoogleAuthProvider();
         let activeUser = null;
         let activeProfilePhotoUrl = '';
+        let leaderboardUnsubscribe = null;
+        let leaderboardListenerUid = '';
 
         const profileImage = document.getElementById('profile-picture-image');
         const profileFallback = document.getElementById('profile-picture-fallback');
@@ -2357,7 +2362,9 @@ if __name__ == "__main__":
               uid: activeUser.uid,
               displayName: getDisplayName(activeUser),
               photoURL: activeProfilePhotoUrl || activeUser.photoURL || '',
+              online: true,
               ...score,
+              lastSeenAt: serverTimestamp(),
               updatedAt: serverTimestamp()
             });
             return true;
@@ -2367,7 +2374,42 @@ if __name__ == "__main__":
           }
         }
 
-        window.loadAureusLeaderboard = async () => {
+        async function markLeaderboardOffline(user) {
+          if (!user) return;
+          try {
+            await setDoc(doc(db, 'leaderboard', user.uid), {
+              online: false,
+              lastSeenAt: serverTimestamp()
+            }, { merge: true });
+          } catch (error) {
+            console.warn('Unable to mark the trader offline.', error);
+          }
+        }
+
+        function stopLeaderboardListener() {
+          leaderboardUnsubscribe?.();
+          leaderboardUnsubscribe = null;
+          leaderboardListenerUid = '';
+        }
+
+        function refreshVisiblePresence() {
+          const now = Date.now();
+          const rows = document.querySelectorAll('#leaderboard-tbody tr[data-last-seen-ms]');
+          let onlineCount = 0;
+          rows.forEach(row => {
+            const lastSeen = Number(row.dataset.lastSeenMs);
+            const online = row.dataset.wasOnline === 'true' && Number.isFinite(lastSeen) && now - lastSeen <= 90000;
+            const badge = row.querySelector('[data-presence-indicator]');
+            if (online) onlineCount++;
+            if (badge) {
+              badge.textContent = online ? 'Online' : 'Offline';
+              badge.className = `text-[9px] uppercase tracking-wider ${online ? 'text-emerald-400' : 'text-gray-500'}`;
+            }
+          });
+          document.getElementById('leaderboard-live-count').textContent = `${onlineCount} trader${onlineCount === 1 ? '' : 's'} online in the top 100 · Live`;
+        }
+
+        window.loadAureusLeaderboard = (forceRefresh = false) => {
           const tableBody = document.getElementById('leaderboard-tbody');
           const setMessage = message => {
             tableBody.replaceChildren();
@@ -2381,24 +2423,35 @@ if __name__ == "__main__":
           };
 
           if (!activeUser) {
+            document.getElementById('leaderboard-live-count').textContent = 'Sign in to see live presence.';
+            stopLeaderboardListener();
             setMessage('Sign in to load worldwide rankings.');
             return;
           }
 
+          if (!forceRefresh && leaderboardListenerUid === activeUser.uid && leaderboardUnsubscribe) return;
+          stopLeaderboardListener();
           setMessage('Loading rankings...');
-          try {
-            const leaderboardQuery = query(collection(db, 'leaderboard'), orderBy('portfolioValue', 'desc'), limit(100));
-            const snapshot = await getDocs(leaderboardQuery);
+          const listenerUser = activeUser;
+          const leaderboardQuery = query(collection(db, 'leaderboard'), orderBy('portfolioValue', 'desc'), limit(100));
+          leaderboardListenerUid = listenerUser.uid;
+          leaderboardUnsubscribe = onSnapshot(leaderboardQuery, snapshot => {
+            if (activeUser?.uid !== listenerUser.uid) return;
             if (!snapshot.size) {
+              document.getElementById('leaderboard-live-count').textContent = '0 traders online in the top 100.';
               setMessage('No rankings yet. Your account will appear after your first score is published.');
               return;
             }
 
+            const now = Date.now();
             tableBody.replaceChildren();
             snapshot.docs.forEach((entrySnapshot, index) => {
               const entry = entrySnapshot.data();
               const row = document.createElement('tr');
               row.className = entrySnapshot.id === activeUser.uid ? 'bg-gold/10' : 'hover:bg-white/[0.03]';
+              const lastSeen = entry.lastSeenAt?.toDate?.().getTime() || 0;
+              row.dataset.wasOnline = entry.online === true ? 'true' : 'false';
+              row.dataset.lastSeenMs = String(lastSeen);
 
               const rankCell = document.createElement('td');
               rankCell.className = 'py-3 px-4 font-bold text-gold-light';
@@ -2424,6 +2477,12 @@ if __name__ == "__main__":
               traderName.className = 'font-semibold text-white';
               traderName.textContent = entry.displayName || 'Trader';
               trader.append(avatar, traderName);
+              const online = entry.online === true && Number.isFinite(lastSeen) && now - lastSeen <= 90000;
+              const presence = document.createElement('span');
+              presence.className = `text-[9px] uppercase tracking-wider ${online ? 'text-emerald-400' : 'text-gray-500'}`;
+              presence.textContent = online ? 'Online' : 'Offline';
+              presence.dataset.presenceIndicator = 'true';
+              trader.appendChild(presence);
               if (entrySnapshot.id === activeUser.uid) {
                 const youLabel = document.createElement('span');
                 youLabel.className = 'text-[9px] uppercase tracking-wider text-gold';
@@ -2443,16 +2502,19 @@ if __name__ == "__main__":
 
               const updatedCell = document.createElement('td');
               updatedCell.className = 'py-3 px-4 text-right text-gray-500 hidden sm:table-cell';
-              const updatedAt = entry.updatedAt?.toDate?.();
+              const updatedAt = entry.lastSeenAt?.toDate?.() || entry.updatedAt?.toDate?.();
               updatedCell.textContent = updatedAt ? updatedAt.toLocaleString() : 'Just now';
 
               row.append(rankCell, traderCell, valueCell, returnCell, updatedCell);
               tableBody.appendChild(row);
             });
-          } catch (error) {
+            refreshVisiblePresence();
+          }, error => {
             console.error('Unable to load AUREUS leaderboard rankings.', error);
+            document.getElementById('leaderboard-live-count').textContent = 'Live rankings unavailable.';
             setMessage('Rankings unavailable. Check Firestore setup and leaderboard read rules.');
-          }
+            stopLeaderboardListener();
+          });
         };
 
         profilePictureButton.addEventListener('click', () => profilePictureInput.click());
@@ -2497,10 +2559,11 @@ if __name__ == "__main__":
           }
         });
 
-        document.getElementById('leaderboard-refresh').addEventListener('click', () => window.loadAureusLeaderboard());
+        document.getElementById('leaderboard-refresh').addEventListener('click', () => window.loadAureusLeaderboard(true));
         window.setInterval(() => {
           if (activeUser) publishLeaderboardEntry();
         }, 30000);
+        window.setInterval(refreshVisiblePresence, 10000);
 
         window.persistAureusPortfolio = async () => {
           if (!activeUser) return false;
@@ -2552,6 +2615,7 @@ if __name__ == "__main__":
         document.getElementById('auth-signout').addEventListener('click', async () => {
           try {
             await window.flushAureusPortfolioSave();
+            await markLeaderboardOffline(activeUser);
             await signOut(auth);
           } catch {
             showToast('Sign-out failed. Please try again.', 'red');
@@ -2559,7 +2623,10 @@ if __name__ == "__main__":
         });
 
         onAuthStateChanged(auth, async user => {
+          const previousUser = activeUser;
           activeUser = user;
+          stopLeaderboardListener();
+          if (previousUser && previousUser.uid !== user?.uid) await markLeaderboardOffline(previousUser);
           if (user) {
             activeProfilePhotoUrl = '';
             setProfilePicture('', getDisplayName(user));
@@ -2604,11 +2671,13 @@ if __name__ == "__main__":
             authScreen.classList.add('hidden');
             appShell.classList.remove('hidden');
             await publishLeaderboardEntry();
+            if (currentPage === 'leaderboard') window.loadAureusLeaderboard();
             if (storageAvailable) setStatus('Signed in. Your portfolio is synced to this account.', 'green');
             else setStatus('Signed in, but cloud saving is unavailable. Enable Firestore and verify its security rules.', 'red');
           } else {
             activeProfilePhotoUrl = '';
             setProfilePicture('', 'Google user');
+            document.getElementById('leaderboard-live-count').textContent = 'Sign in to see live presence.';
             appShell.classList.add('hidden');
             authScreen.classList.remove('hidden');
             signInButton.disabled = false;
