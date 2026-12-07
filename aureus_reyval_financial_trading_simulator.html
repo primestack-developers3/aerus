@@ -1,0 +1,2039 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AUREUS TERMINAL — Wall Street & 24/7 Bonds Simulator</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            obsidian: '#050505',
+            void: '#0a0a0c',
+            slateMetal: '#16181d',
+            steel: '#22262e',
+            gold: {
+              light: '#f3e5ab',
+              DEFAULT: '#d4af37',
+              dark: '#997a15',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* Deep Black, Metallic Grey & Gold 3D Aesthetic */
+    :root {
+      --gold-primary: #d4af37;
+      --gold-shine: #f3e5ab;
+      --bg-void: #050505;
+      --panel-bg: linear-gradient(145deg, rgba(26, 29, 36, 0.88), rgba(11, 12, 15, 0.96));
+    }
+
+    body {
+      background-color: #050505;
+      background-image: 
+        radial-gradient(circle at 15% 15%, rgba(212, 175, 55, 0.07) 0%, transparent 40%),
+        radial-gradient(circle at 85% 80%, rgba(16, 185, 129, 0.05) 0%, transparent 40%),
+        linear-gradient(to bottom, #050505, #090a0d);
+      color: #e5e7eb;
+      overflow-x: hidden;
+    }
+
+    /* 3D Perspective & Tilt Cards */
+    .perspective-stage {
+      perspective: 1200px;
+    }
+
+    .card-3d {
+      background: var(--panel-bg);
+      border: 1px solid rgba(212, 175, 55, 0.22);
+      box-shadow: 
+        0 18px 38px -12px rgba(0, 0, 0, 0.85),
+        inset 0 1px 0 0 rgba(243, 229, 171, 0.14);
+      backdrop-filter: blur(14px);
+      transform-style: preserve-3d;
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.28s ease, box-shadow 0.28s ease;
+    }
+
+    .card-3d:hover {
+      border-color: rgba(212, 175, 55, 0.55);
+      box-shadow: 
+        0 24px 48px -10px rgba(0, 0, 0, 0.95),
+        0 0 22px rgba(212, 175, 55, 0.12),
+        inset 0 1px 0 0 rgba(243, 229, 171, 0.28);
+      transform: translateY(-3px) rotateX(1.2deg) rotateY(-1.2deg);
+    }
+
+    .panel-glass {
+      background: linear-gradient(160deg, rgba(24, 26, 32, 0.92), rgba(10, 11, 14, 0.98));
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.75);
+    }
+
+    .gold-gradient-text {
+      background: linear-gradient(135deg, #f3e5ab 0%, #d4af37 50%, #aa8218 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .gold-btn {
+      background: linear-gradient(135deg, #e6c65c 0%, #d4af37 50%, #9e7b16 100%);
+      color: #050505;
+      font-weight: 700;
+      box-shadow: 0 4px 16px rgba(212, 175, 55, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+      transition: all 0.2s ease;
+    }
+
+    .gold-btn:hover {
+      filter: brightness(1.08);
+      transform: translateY(-1px);
+      box-shadow: 0 6px 22px rgba(212, 175, 55, 0.48);
+    }
+
+    .metallic-green-btn {
+      background: linear-gradient(135deg, #34d399 0%, #10b981 55%, #047857 100%);
+      color: #03150e;
+      font-weight: 700;
+      box-shadow: 0 4px 15px rgba(16, 185, 129, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+    }
+
+    .metallic-red-btn {
+      background: linear-gradient(135deg, #f87171 0%, #ef4444 55%, #b91c1c 100%);
+      color: #fff;
+      font-weight: 700;
+      box-shadow: 0 4px 15px rgba(239, 68, 68, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0a0a0c;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #2b2f38;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #d4af37;
+    }
+
+    /* Pulse indicator */
+    @keyframes pulseGold {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(1.25); }
+    }
+    .live-dot {
+      animation: pulseGold 1.6s infinite ease-in-out;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans antialiased selection:bg-gold selection:text-black">
+
+  <!-- TOP NAVIGATION BAR -->
+  <header class="sticky top-0 z-40 border-b border-gold/20 bg-[#070709]/95 backdrop-blur-xl">
+    <div class="max-w-[1600px] mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <!-- Brand Logo -->
+      <div class="flex items-center gap-3 cursor-pointer" onclick="switchPage('markets')">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-gold-light via-gold to-gold-dark p-[1px] shadow-lg shadow-gold/20">
+          <div class="w-full h-full bg-[#090a0d] rounded-[11px] flex items-center justify-center">
+            <svg class="w-5 h-5 text-gold" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 17l6-6 4 4 8-8M14 7h7v7" />
+            </svg>
+          </div>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="font-extrabold tracking-wider text-lg gold-gradient-text">AUREUS</span>
+            <span class="text-[10px] font-mono uppercase px-1.5 py-0.5 rounded bg-gold/15 text-gold border border-gold/30">PRO SIM</span>
+          </div>
+          <p class="text-[11px] text-gray-400 tracking-wide">Wall Street 500 &bull; 24/7 Bonds</p>
+        </div>
+      </div>
+
+      <!-- Multi-Page Navigation Tabs -->
+      <nav class="flex items-center gap-1.5 sm:gap-2 overflow-x-auto py-1 max-w-full" id="main-nav">
+        <button data-page="markets" onclick="switchPage('markets')" class="nav-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all flex items-center gap-2 whitespace-nowrap bg-gold/20 text-gold-light border border-gold/40">
+          <span>Markets Overview</span>
+        </button>
+        <button data-page="trading" onclick="switchPage('trading')" class="nav-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all flex items-center gap-2 whitespace-nowrap text-gray-400 hover:text-white hover:bg-white/5 border border-transparent">
+          <span>Live Trading &amp; Charts</span>
+        </button>
+        <button data-page="bonds" onclick="switchPage('bonds')" class="nav-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all flex items-center gap-2 whitespace-nowrap text-gray-400 hover:text-white hover:bg-white/5 border border-transparent">
+          <span>Bonds 24/7</span>
+          <span class="w-2 h-2 rounded-full bg-emerald-400 live-dot"></span>
+        </button>
+        <button data-page="portfolio" onclick="switchPage('portfolio')" class="nav-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all flex items-center gap-2 whitespace-nowrap text-gray-400 hover:text-white hover:bg-white/5 border border-transparent">
+          <span>Portfolio</span>
+        </button>
+        <button data-page="advisor" onclick="switchPage('advisor')" class="nav-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all flex items-center gap-2 whitespace-nowrap text-gray-400 hover:text-white hover:bg-white/5 border border-transparent">
+          <span>Tutorials &amp; AI Advisor</span>
+        </button>
+      </nav>
+
+      <!-- Live Net Worth Quick Pill -->
+      <div class="hidden xl:flex items-center gap-4 bg-[#111318] border border-gold/25 rounded-xl px-4 py-2">
+        <div>
+          <div class="text-[10px] uppercase tracking-wider text-gray-400">Net Portfolio Value</div>
+          <div id="header-net-worth" class="font-mono font-bold text-sm text-gold-light">$100,000.00</div>
+        </div>
+        <div class="h-7 w-[1px] bg-white/10"></div>
+        <div>
+          <div class="text-[10px] uppercase tracking-wider text-gray-400">Buying Power</div>
+          <div id="header-cash" class="font-mono font-semibold text-sm text-emerald-400">$100,000.00</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Live Ticker Tape -->
+    <div class="border-t border-white/5 bg-[#040405] py-1.5 px-4 overflow-hidden">
+      <div id="ticker-tape" class="flex items-center gap-6 text-xs font-mono whitespace-nowrap overflow-x-auto no-scrollbar">
+        <!-- Populated dynamically -->
+      </div>
+    </div>
+  </header>
+
+  <!-- NOTIFICATION TOAST -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm pointer-events-none"></div>
+
+  <!-- MAIN CONTENT CONTAINER -->
+  <main class="flex-1 max-w-[1600px] w-full mx-auto px-4 sm:px-6 py-6 perspective-stage">
+
+    <!-- ========================================================= -->
+    <!-- PAGE 1: MARKETS OVERVIEW                                  -->
+    <!-- ========================================================= -->
+    <section id="page-markets" class="page-view space-y-6">
+      <!-- Top Summary KPI Cards (3D Tilt) -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="card-3d rounded-2xl p-5">
+          <div class="flex items-center justify-between text-xs text-gray-400 mb-1">
+            <span>TOTAL PORTFOLIO VALUE</span>
+            <span class="px-2 py-0.5 rounded bg-gold/10 text-gold font-mono">USD</span>
+          </div>
+          <div id="kpi-total-value" class="text-2xl sm:text-3xl font-mono font-bold text-white">$100,000.00</div>
+          <div id="kpi-total-pnl" class="text-xs font-mono mt-2 text-emerald-400">+$0.00 (0.00%) All-Time</div>
+        </div>
+
+        <div class="card-3d rounded-2xl p-5 border-gold/40">
+          <div class="flex items-center justify-between text-xs text-gold mb-1">
+            <span class="font-semibold">REYVAL (REYV) &bull; AUTO-REBOUND ENGINE</span>
+            <span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-mono text-[10px]">ACTIVE</span>
+          </div>
+          <div class="flex items-baseline gap-3">
+            <div id="kpi-reyv-price" class="text-2xl sm:text-3xl font-mono font-bold text-gold-light">$142.50</div>
+            <div id="kpi-reyv-change" class="text-xs font-mono text-emerald-400">+2.45%</div>
+          </div>
+          <div id="kpi-reyv-status" class="text-[11px] text-gray-400 mt-2">3% Drop Rebound Guard: Armed &bull; Continuous Yield</div>
+        </div>
+
+        <div class="card-3d rounded-2xl p-5">
+          <div class="flex items-center justify-between text-xs text-gray-400 mb-1">
+            <span>24/7 BONDS MARKET</span>
+            <span class="text-emerald-400 font-mono text-[11px]">OPEN 24/7</span>
+          </div>
+          <div class="text-2xl sm:text-3xl font-mono font-bold text-white">4.68% <span class="text-sm font-normal text-gray-400">Avg Yield</span></div>
+          <div class="text-xs text-gray-400 mt-2">US Treasuries &amp; AAA Corporate Fixed Income</div>
+        </div>
+
+        <div class="card-3d rounded-2xl p-5">
+          <div class="flex items-center justify-between text-xs text-gray-400 mb-1">
+            <span>WALL STREET UNIVERSE</span>
+            <span class="text-gold font-mono text-[11px]">500 STOCKS</span>
+          </div>
+          <div class="text-2xl sm:text-3xl font-mono font-bold text-white">S&amp;P 500</div>
+          <div class="text-xs text-gray-400 mt-2">Stocks &amp; Bonds Only &bull; Zero Crypto Exposure</div>
+        </div>
+      </div>
+
+      <!-- Featured Spotlight: Reyval + Top Bonds of the Day -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Reyval Spotlight Card -->
+        <div class="card-3d rounded-2xl p-6 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between mb-3">
+              <span class="px-2.5 py-1 rounded-lg bg-gold/15 border border-gold/30 text-gold text-xs font-bold tracking-wider">FEATURED EQUITY</span>
+              <span class="text-xs font-mono text-gray-400">NYSE: REYV</span>
+            </div>
+            <h2 class="text-xl font-bold text-white mb-1">Reyval Technologies Corp.</h2>
+            <p class="text-xs text-gray-400 leading-relaxed mb-4">
+              Proprietary algorithmic rebound equity. Whenever <span class="text-gold font-semibold">REYV</span> experiences a <span class="text-red-400 font-semibold">3.0% drawdown</span> from its local peak, institutional liquidity triggers an automatic upward profit recovery cycle with continuously shifting profit rates.
+            </p>
+            <div class="grid grid-cols-3 gap-2 bg-black/50 border border-white/10 rounded-xl p-3 mb-4 font-mono">
+              <div>
+                <div class="text-[10px] text-gray-400">LOCAL PEAK</div>
+                <div id="reyv-peak-display" class="text-xs font-bold text-white">$145.00</div>
+              </div>
+              <div>
+                <div class="text-[10px] text-gray-400">DRAWDOWN</div>
+                <div id="reyv-drawdown-display" class="text-xs font-bold text-amber-400">1.72%</div>
+              </div>
+              <div>
+                <div class="text-[10px] text-gray-400">PROFIT RATE</div>
+                <div id="reyv-rate-display" class="text-xs font-bold text-emerald-400">+1.85%/t</div>
+              </div>
+            </div>
+          </div>
+          <div class="flex gap-2">
+            <button onclick="openAssetInTerminal('REYV')" class="gold-btn flex-1 py-2.5 rounded-xl text-xs uppercase tracking-wider">Trade REYV Live</button>
+            <button onclick="triggerReyvalDipDemo()" class="px-3 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/15 text-xs text-gray-300 font-medium" title="Simulate a 3% dip to watch Reyval rebound into profit">Test 3% Rebound</button>
+          </div>
+        </div>
+
+        <!-- Top Bonds of the Day (24/7) -->
+        <div class="card-3d rounded-2xl p-6 lg:col-span-2 flex flex-col justify-between">
+          <div>
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+              <div>
+                <h2 class="text-lg font-bold text-white flex items-center gap-2">
+                  <span>Top Bonds of the Day</span>
+                  <span class="px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 text-[10px] font-mono">24/7 LIVE TRADING</span>
+                </h2>
+                <p class="text-xs text-gray-400">Continuous sovereign &amp; corporate bond desk — never closes</p>
+              </div>
+              <button onclick="switchPage('bonds')" class="text-xs text-gold hover:text-gold-light font-semibold underline underline-offset-4">Open Full Bond Desk &rarr;</button>
+            </div>
+
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="border-b border-white/10 text-[11px] font-mono text-gray-400 uppercase">
+                    <th class="py-2.5 px-3">Bond</th>
+                    <th class="py-2.5 px-3">Rating</th>
+                    <th class="py-2.5 px-3">Coupon</th>
+                    <th class="py-2.5 px-3">Live Yield</th>
+                    <th class="py-2.5 px-3">Price</th>
+                    <th class="py-2.5 px-3 text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody id="top-bonds-overview-tbody" class="divide-y divide-white/5 text-xs font-mono">
+                  <!-- Populated dynamically -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Top 500 Wall Street Stocks Directory -->
+      <div class="panel-glass rounded-2xl p-6">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-5">
+          <div>
+            <h2 class="text-xl font-bold text-white">Wall Street Top 500 Equities</h2>
+            <p class="text-xs text-gray-400">Real-time simulated prices across all 500 top US corporations (NVDA, AAPL, MSFT, REYV &amp; more)</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <input id="stock-search-input" type="text" placeholder="Search ticker or company (e.g. NVDA, AAPL, REYV)..." oninput="renderStocksTable()" class="bg-[#08090c] border border-white/15 focus:border-gold rounded-xl px-3.5 py-2 text-xs text-white placeholder-gray-500 outline-none w-64 sm:w-72" />
+            <select id="sector-filter" onchange="renderStocksTable()" class="bg-[#08090c] border border-white/15 focus:border-gold rounded-xl px-3 py-2 text-xs text-gray-300 outline-none">
+              <option value="ALL">All Sectors (500)</option>
+              <option value="Technology">Technology</option>
+              <option value="Financials">Financials</option>
+              <option value="Healthcare">Healthcare</option>
+              <option value="Consumer">Consumer</option>
+              <option value="Industrials">Industrials</option>
+              <option value="Energy">Energy</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto max-h-[520px] overflow-y-auto rounded-xl border border-white/10">
+          <table class="w-full text-left border-collapse">
+            <thead class="sticky top-0 bg-[#111318] z-10 border-b border-gold/25 text-[11px] font-mono text-gray-400 uppercase">
+              <tr>
+                <th class="py-3 px-4">Ticker</th>
+                <th class="py-3 px-4">Company</th>
+                <th class="py-3 px-4 hidden sm:table-cell">Sector</th>
+                <th class="py-3 px-4">Last Price</th>
+                <th class="py-3 px-4">24h Change</th>
+                <th class="py-3 px-4 hidden md:table-cell">Market Cap</th>
+                <th class="py-3 px-4 text-right">Trade</th>
+              </tr>
+            </thead>
+            <tbody id="stocks-500-tbody" class="divide-y divide-white/5 text-xs font-mono">
+              <!-- Populated dynamically -->
+            </tbody>
+          </table>
+        </div>
+        <div class="mt-3 flex items-center justify-between text-xs text-gray-400">
+          <span id="stocks-count-label">Showing top 500 Wall Street equities</span>
+          <span>Live simulation ticks every 1.2s</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- PAGE 2: LIVE TRADING & CANDLESTICK CHARTS                 -->
+    <!-- ========================================================= -->
+    <section id="page-trading" class="page-view hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        
+        <!-- Left/Center: Interactive Candlestick Chart Terminal (8 cols) -->
+        <div class="lg:col-span-8 panel-glass rounded-2xl p-5 flex flex-col">
+          <!-- Chart Header & Asset Selector -->
+          <div class="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-white/10">
+            <div class="flex items-center gap-3">
+              <select id="terminal-asset-select" onchange="selectTerminalAsset(this.value)" class="bg-[#090a0e] border border-gold/40 rounded-xl px-3.5 py-2 text-sm font-mono font-bold text-gold-light outline-none cursor-pointer">
+                <!-- Populated dynamically with key stocks + REYV + 24/7 Bonds -->
+              </select>
+              <div>
+                <div class="flex items-center gap-2">
+                  <span id="term-asset-name" class="font-bold text-white text-base">NVIDIA Corporation</span>
+                  <span id="term-asset-badge" class="text-[10px] font-mono px-2 py-0.5 rounded bg-white/10 text-gray-300">STOCK</span>
+                </div>
+                <div class="flex items-center gap-3 font-mono text-xs mt-0.5">
+                  <span id="term-live-price" class="text-lg font-bold text-white">$138.40</span>
+                  <span id="term-live-change" class="text-emerald-400">+2.14%</span>
+                  <span id="term-high-low" class="text-gray-400 hidden sm:inline">H: $140.10 &bull; L: $135.20</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Market Volatility / Quick Turn Controls -->
+            <div class="flex items-center gap-2">
+              <button onclick="injectMarketTurn('surge')" class="px-3 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 text-xs font-mono transition">+ Quick Rally</button>
+              <button onclick="injectMarketTurn('dip')" class="px-3 py-1.5 rounded-lg bg-red-500/15 hover:bg-red-500/25 border border-red-500/40 text-red-300 text-xs font-mono transition">- Quick Dip</button>
+            </div>
+          </div>
+
+          <!-- Candlestick Chart Canvas Container -->
+          <div class="relative w-full h-[380px] sm:h-[440px] my-4 rounded-xl bg-[#060709] border border-white/10 overflow-hidden" id="candle-chart-wrapper">
+            <canvas id="candleCanvas" class="w-full h-full block"></canvas>
+            <!-- Legend Overlay -->
+            <div class="absolute top-3 left-3 flex items-center gap-4 text-[11px] font-mono bg-black/70 backdrop-blur-md px-3 py-1.5 rounded-lg border border-white/10 pointer-events-none">
+              <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-gradient-to-b from-emerald-300 to-emerald-600 inline-block"></span> Bullish (Metallic Green)</span>
+              <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-gradient-to-b from-red-400 to-red-700 inline-block"></span> Bearish (Metallic Red)</span>
+            </div>
+            <div id="chart-hover-tooltip" class="hidden absolute top-3 right-3 text-[11px] font-mono bg-[#111318]/95 border border-gold/40 px-3 py-2 rounded-lg text-gray-200 pointer-events-none"></div>
+          </div>
+
+          <!-- Quick Switch Pills for Top Assets -->
+          <div class="flex items-center gap-2 overflow-x-auto pt-1 pb-1">
+            <span class="text-[11px] text-gray-400 font-mono uppercase mr-1">Quick Switch:</span>
+            <button onclick="selectTerminalAsset('REYV')" class="px-2.5 py-1 rounded-lg bg-gold/15 hover:bg-gold/25 border border-gold/40 text-gold-light text-xs font-mono">REYV (Reyval)</button>
+            <button onclick="selectTerminalAsset('NVDA')" class="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 text-gray-200 text-xs font-mono">NVDA</button>
+            <button onclick="selectTerminalAsset('AAPL')" class="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 text-gray-200 text-xs font-mono">AAPL</button>
+            <button onclick="selectTerminalAsset('MSFT')" class="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 text-gray-200 text-xs font-mono">MSFT</button>
+            <button onclick="selectTerminalAsset('TSLA')" class="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 text-gray-200 text-xs font-mono">TSLA</button>
+            <button onclick="selectTerminalAsset('US10Y')" class="px-2.5 py-1 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 text-emerald-300 text-xs font-mono">US10Y Bond</button>
+            <button onclick="selectTerminalAsset('REYV-BOND')" class="px-2.5 py-1 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 text-emerald-300 text-xs font-mono">REYV 7.5% Bond</button>
+          </div>
+        </div>
+
+        <!-- Right: Order Execution Ticket & Live Order Tape (4 cols) -->
+        <div class="lg:col-span-4 space-y-6">
+          <!-- Order Ticket -->
+          <div class="card-3d rounded-2xl p-5">
+            <div class="flex items-center justify-between mb-4">
+              <h3 class="font-bold text-white text-base">Execute Order</h3>
+              <span class="text-xs font-mono text-gold">Instant Fill</span>
+            </div>
+
+            <!-- Buy / Sell Toggle -->
+            <div class="grid grid-cols-2 gap-2 p-1 rounded-xl bg-black/60 border border-white/10 mb-4">
+              <button id="order-side-buy" onclick="setOrderSide('BUY')" class="py-2 rounded-lg text-xs font-bold uppercase tracking-wider metallic-green-btn">Buy / Long</button>
+              <button id="order-side-sell" onclick="setOrderSide('SELL')" class="py-2 rounded-lg text-xs font-bold uppercase tracking-wider text-gray-400 hover:text-white">Sell / Close</button>
+            </div>
+
+            <div class="space-y-3 text-xs">
+              <div>
+                <label class="block text-gray-400 mb-1 font-mono">ORDER TYPE</label>
+                <select id="order-type-select" class="w-full bg-[#090a0e] border border-white/15 rounded-xl px-3 py-2.5 text-white font-mono outline-none">
+                  <option value="MARKET">Market Order (Instant Execution)</option>
+                  <option value="LIMIT">Limit Order (Target Price)</option>
+                </select>
+              </div>
+
+              <div>
+                <div class="flex justify-between text-gray-400 mb-1 font-mono">
+                  <label>QUANTITY (SHARES / UNITS)</label>
+                  <button onclick="setMaxOrderQty()" class="text-gold hover:underline">Max</button>
+                </div>
+                <input id="order-qty-input" type="number" min="1" step="1" value="10" oninput="updateOrderPreview()" class="w-full bg-[#090a0e] border border-white/15 focus:border-gold rounded-xl px-3.5 py-2.5 text-white font-mono text-sm outline-none" />
+              </div>
+
+              <!-- Quick Quantity Presets -->
+              <div class="grid grid-cols-4 gap-1.5 font-mono">
+                <button onclick="adjustQty(5)" class="py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-gray-300">+5</button>
+                <button onclick="adjustQty(25)" class="py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-gray-300">+25</button>
+                <button onclick="adjustQty(100)" class="py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-gray-300">+100</button>
+                <button onclick="setMaxOrderQty()" class="py-1.5 rounded-lg bg-gold/15 hover:bg-gold/25 text-gold">MAX</button>
+              </div>
+
+              <div class="bg-black/50 border border-white/10 rounded-xl p-3 space-y-1.5 font-mono">
+                <div class="flex justify-between text-gray-400">
+                  <span>Execution Price</span>
+                  <span id="preview-exec-price" class="text-white">$138.40</span>
+                </div>
+                <div class="flex justify-between text-gray-400">
+                  <span>Estimated Total</span>
+                  <span id="preview-total-cost" class="text-gold-light font-bold">$1,384.00</span>
+                </div>
+                <div class="flex justify-between text-gray-400">
+                  <span>Available Cash</span>
+                  <span id="preview-cash-avail" class="text-emerald-400">$100,000.00</span>
+                </div>
+              </div>
+
+              <button id="submit-order-btn" onclick="executeTradeOrder()" class="w-full py-3 rounded-xl text-sm uppercase tracking-wider metallic-green-btn mt-2">
+                Submit Buy Order
+              </button>
+            </div>
+          </div>
+
+          <!-- Live Market Tape -->
+          <div class="panel-glass rounded-2xl p-5">
+            <h3 class="font-bold text-white text-sm mb-3 flex items-center justify-between">
+              <span>Live Execution Tape</span>
+              <span class="text-[10px] font-mono text-emerald-400">REAL-TIME</span>
+            </h3>
+            <div id="live-tape-list" class="space-y-2 max-h-[210px] overflow-y-auto font-mono text-xs">
+              <!-- Populated dynamically -->
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- PAGE 3: BONDS 24/7 DESK & ANALYSIS                        -->
+    <!-- ========================================================= -->
+    <section id="page-bonds" class="page-view hidden space-y-6">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <div class="flex items-center gap-2.5">
+            <h1 class="text-2xl font-extrabold text-white">24/7 Global Fixed Income &amp; Bond Desk</h1>
+            <span class="px-2.5 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-xs font-mono">24/7 LIVE</span>
+          </div>
+          <p class="text-xs text-gray-400 mt-1">Unlike standard stock exchanges, our sovereign and corporate bond markets operate 24 hours a day, 7 days a week with continuous yield adjustments.</p>
+        </div>
+        <div class="bg-[#12141a] border border-gold/30 rounded-xl px-4 py-2.5 font-mono text-xs">
+          <span class="text-gray-400">24/7 Bond Session:</span> <span id="bond-clock" class="text-gold-light font-bold">ACTIVE CONTINUOUS</span>
+        </div>
+      </div>
+
+      <!-- Bond Analysis Chart + Selected Bond Inspector -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-8 card-3d rounded-2xl p-5">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <div>
+              <h2 id="bond-chart-title" class="text-lg font-bold text-white">US 10-Year Treasury Note (US10Y) — Price &amp; Yield Curve</h2>
+              <p class="text-xs text-gray-400">Analyze real-time bond price movements (inverse to yield) with 24/7 liquidity</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button onclick="openAssetInTerminal(selectedBondSymbol)" class="gold-btn px-3.5 py-2 rounded-xl text-xs">Trade in Candle Terminal</button>
+            </div>
+          </div>
+          <div class="w-full h-[300px] bg-[#060709] border border-white/10 rounded-xl overflow-hidden relative">
+            <canvas id="bondChartCanvas" class="w-full h-full block"></canvas>
+          </div>
+        </div>
+
+        <!-- Bond Analytics & Quick Buy Box -->
+        <div class="lg:col-span-4 card-3d rounded-2xl p-5 flex flex-col justify-between">
+          <div>
+            <span class="text-[11px] font-mono text-gold uppercase">BOND ANALYTICS INSPECTOR</span>
+            <h3 id="inspector-bond-name" class="text-lg font-bold text-white mt-1">US 10-Year Treasury Note</h3>
+            <div class="grid grid-cols-2 gap-3 my-4 font-mono text-xs">
+              <div class="bg-black/50 p-3 rounded-xl border border-white/10">
+                <div class="text-gray-400 text-[10px]">MARKET PRICE</div>
+                <div id="inspector-bond-price" class="text-base font-bold text-white mt-0.5">$98.45</div>
+              </div>
+              <div class="bg-black/50 p-3 rounded-xl border border-white/10">
+                <div class="text-gray-400 text-[10px]">ANNUAL YIELD (YTM)</div>
+                <div id="inspector-bond-yield" class="text-base font-bold text-emerald-400 mt-0.5">4.42%</div>
+              </div>
+              <div class="bg-black/50 p-3 rounded-xl border border-white/10">
+                <div class="text-gray-400 text-[10px]">COUPON RATE</div>
+                <div id="inspector-bond-coupon" class="text-sm font-semibold text-gold-light mt-0.5">4.25%</div>
+              </div>
+              <div class="bg-black/50 p-3 rounded-xl border border-white/10">
+                <div class="text-gray-400 text-[10px]">CREDIT RATING</div>
+                <div id="inspector-bond-rating" class="text-sm font-semibold text-white mt-0.5">AA+ / AAA</div>
+              </div>
+            </div>
+            <p id="inspector-bond-desc" class="text-xs text-gray-400 leading-relaxed mb-4">
+              Benchmark sovereign debt instrument backed by the U.S. Treasury. Ideal for steady 24/7 yield generation and portfolio volatility hedging.
+            </p>
+          </div>
+          <div class="space-y-2">
+            <div class="flex items-center gap-2">
+              <input id="quick-bond-qty" type="number" min="1" value="10" class="w-24 bg-[#08090c] border border-white/15 rounded-xl px-3 py-2 text-xs font-mono text-white outline-none" />
+              <button onclick="quickBuySelectedBond()" class="flex-1 metallic-green-btn py-2.5 rounded-xl text-xs uppercase tracking-wider">Buy Bond Units 24/7</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Full 24/7 Bonds Market Table -->
+      <div class="panel-glass rounded-2xl p-6">
+        <h3 class="text-lg font-bold text-white mb-4">All Active 24/7 Bonds &amp; Fixed Income Instruments</h3>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-gold/25 text-[11px] font-mono text-gray-400 uppercase">
+                <th class="py-3 px-4">Symbol</th>
+                <th class="py-3 px-4">Issuer &amp; Maturity</th>
+                <th class="py-3 px-4">Rating</th>
+                <th class="py-3 px-4">Coupon</th>
+                <th class="py-3 px-4">Live Yield</th>
+                <th class="py-3 px-4">Bond Price</th>
+                <th class="py-3 px-4">24/7 Status</th>
+                <th class="py-3 px-4 text-right">Analyze / Trade</th>
+              </tr>
+            </thead>
+            <tbody id="full-bonds-tbody" class="divide-y divide-white/5 text-xs font-mono">
+              <!-- Populated dynamically -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- PAGE 4: PORTFOLIO (CURRENT VALUE, FUTURE PROJECTION, POS) -->
+    <!-- ========================================================= -->
+    <section id="page-portfolio" class="page-view hidden space-y-6">
+      <div class="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 class="text-2xl font-extrabold text-white">Portfolio &amp; Wealth Projection</h1>
+          <p class="text-xs text-gray-400 mt-1">Comprehensive valuation of current holdings, projected future compounding, open positions, and closed trade ledger.</p>
+        </div>
+        <button onclick="resetPortfolioSimulation()" class="px-3.5 py-2 rounded-xl bg-white/5 hover:bg-red-500/20 border border-white/15 hover:border-red-500/40 text-xs text-gray-300 hover:text-red-300 transition">Reset Account ($100,000)</button>
+      </div>
+
+      <!-- Portfolio Summary Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="card-3d rounded-2xl p-5">
+          <div class="text-xs font-mono text-gray-400">TOTAL CURRENT VALUE</div>
+          <div id="port-current-val" class="text-2xl sm:text-3xl font-mono font-bold text-gold-light mt-1">$100,000.00</div>
+          <div id="port-total-return" class="text-xs font-mono text-emerald-400 mt-2">+$0.00 (0.00%)</div>
+        </div>
+
+        <div class="card-3d rounded-2xl p-5">
+          <div class="text-xs font-mono text-gray-400">PROJECTED FUTURE VALUE (<span id="proj-years-label">5Y</span>)</div>
+          <div id="port-future-val" class="text-2xl sm:text-3xl font-mono font-bold text-emerald-400 mt-1">$164,860.00</div>
+          <div class="text-xs text-gray-400 mt-2">Based on current equity/bond mix &amp; Reyval yield</div>
+        </div>
+
+        <div class="card-3d rounded-2xl p-5">
+          <div class="text-xs font-mono text-gray-400">INVESTED HOLDINGS</div>
+          <div id="port-invested-val" class="text-2xl sm:text-3xl font-mono font-bold text-white mt-1">$0.00</div>
+          <div id="port-open-count" class="text-xs text-gray-400 mt-2">0 Active Open Positions</div>
+        </div>
+
+        <div class="card-3d rounded-2xl p-5">
+          <div class="text-xs font-mono text-gray-400">AVAILABLE CASH BALANCE</div>
+          <div id="port-cash-val" class="text-2xl sm:text-3xl font-mono font-bold text-white mt-1">$100,000.00</div>
+          <div class="text-xs text-gray-400 mt-2">Ready for instant 24/7 execution</div>
+        </div>
+      </div>
+
+      <!-- Future Value Interactive Projector -->
+      <div class="card-3d rounded-2xl p-6">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-4">
+          <div>
+            <h2 class="text-lg font-bold text-white">Future Value Growth Simulator</h2>
+            <p class="text-xs text-gray-400">Adjust time horizon and expected annual compound return rate to forecast your future portfolio wealth.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-4 text-xs font-mono">
+            <div>
+              <label class="text-gray-400 block mb-1">HORIZON: <span id="slider-years-val" class="text-gold-light font-bold">5 Years</span></label>
+              <input id="proj-years-slider" type="range" min="1" max="25" value="5" oninput="updateFutureProjection()" class="accent-gold cursor-pointer" />
+            </div>
+            <div>
+              <label class="text-gray-400 block mb-1">EST. ANNUAL RATE: <span id="slider-rate-val" class="text-emerald-400 font-bold">10.5%</span></label>
+              <input id="proj-rate-slider" type="range" min="3" max="28" step="0.5" value="10.5" oninput="updateFutureProjection()" class="accent-emerald-400 cursor-pointer" />
+            </div>
+          </div>
+        </div>
+        <div class="w-full h-[220px] bg-[#060709] border border-white/10 rounded-xl overflow-hidden">
+          <canvas id="futureChartCanvas" class="w-full h-full block"></canvas>
+        </div>
+      </div>
+
+      <!-- Open Positions Table -->
+      <div class="panel-glass rounded-2xl p-6">
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="text-lg font-bold text-white">Open Positions</h2>
+          <span class="text-xs font-mono text-gray-400">Live Mark-to-Market P&amp;L</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-gold/25 text-[11px] font-mono text-gray-400 uppercase">
+                <th class="py-3 px-4">Asset</th>
+                <th class="py-3 px-4">Type</th>
+                <th class="py-3 px-4">Qty</th>
+                <th class="py-3 px-4">Avg Entry</th>
+                <th class="py-3 px-4">Current Price</th>
+                <th class="py-3 px-4">Market Value</th>
+                <th class="py-3 px-4">Unrealized P&amp;L</th>
+                <th class="py-3 px-4 text-right">Action</th>
+              </tr>
+            </thead>
+            <tbody id="open-positions-tbody" class="divide-y divide-white/5 text-xs font-mono">
+              <!-- Populated dynamically -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Closed Positions History Table -->
+      <div class="panel-glass rounded-2xl p-6">
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="text-lg font-bold text-white">Closed Positions Ledger</h2>
+          <span id="realized-pnl-badge" class="text-xs font-mono px-2.5 py-1 rounded bg-white/5 text-gray-300">Realized P&amp;L: $0.00</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-white/15 text-[11px] font-mono text-gray-400 uppercase">
+                <th class="py-3 px-4">Closed Time</th>
+                <th class="py-3 px-4">Asset</th>
+                <th class="py-3 px-4">Qty</th>
+                <th class="py-3 px-4">Entry Price</th>
+                <th class="py-3 px-4">Exit Price</th>
+                <th class="py-3 px-4 text-right">Realized P&amp;L</th>
+              </tr>
+            </thead>
+            <tbody id="closed-positions-tbody" class="divide-y divide-white/5 text-xs font-mono">
+              <!-- Populated dynamically -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- PAGE 5: TUTORIALS (YT + BOND GUIDE) & PYTHON AI ADVISOR   -->
+    <!-- ========================================================= -->
+    <section id="page-advisor" class="page-view hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        
+        <!-- Left Column: Interactive AI Advisor + Python Agent Source Code (7 cols) -->
+        <div class="lg:col-span-7 space-y-6">
+          <div class="card-3d rounded-2xl p-6">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-white/10">
+              <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gold/20 border border-gold/40 flex items-center justify-center text-gold font-bold font-mono">AI</div>
+                <div>
+                  <h2 class="text-lg font-bold text-white">Aureus Quantitative AI Advisor</h2>
+                  <p class="text-xs text-gray-400">Powered by Python Portfolio &amp; Fixed-Income Analytics Engine</p>
+                </div>
+              </div>
+              <div class="flex gap-1.5 bg-black/60 p-1 rounded-xl border border-white/10">
+                <button id="tab-ai-chat" onclick="toggleAdvisorTab('chat')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-gold text-black">Live Advisor Chat</button>
+                <button id="tab-ai-python" onclick="toggleAdvisorTab('python')" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-gray-300 hover:text-white">Python Agent Code</button>
+              </div>
+            </div>
+
+            <!-- Sub-view 1: Interactive AI Advisor Chat -->
+            <div id="advisor-chat-panel" class="mt-4 space-y-4">
+              <div id="ai-chat-messages" class="h-[340px] overflow-y-auto space-y-3 p-3 rounded-xl bg-[#07080b] border border-white/10 text-xs leading-relaxed">
+                <div class="bg-[#14171f] border border-gold/30 rounded-xl p-3.5 text-gray-200">
+                  <div class="font-mono text-[10px] text-gold mb-1">AUREUS AI ADVISOR &bull; ONLINE</div>
+                  Welcome to your institutional wealth desk. I continuously monitor your <strong>$100,000</strong> portfolio, <strong>Reyval (REYV)</strong> rebound cycles, Wall Street Top 500 equities, and <strong>24/7 Bond yields</strong>. Ask me for a portfolio audit, bond yield strategy, or Reyval entry analysis!
+                </div>
+              </div>
+
+              <!-- Suggested Quick Prompts -->
+              <div class="flex flex-wrap gap-2">
+                <button onclick="askAiPrompt('Analyze my current portfolio and cash allocation')" class="px-3 py-1.5 rounded-lg bg-white/5 hover:bg-gold/15 border border-white/10 hover:border-gold/40 text-xs text-gray-300">Audit My Portfolio</button>
+                <button onclick="askAiPrompt('Which 24/7 bonds offer the best yield right now?')" class="px-3 py-1.5 rounded-lg bg-white/5 hover:bg-gold/15 border border-white/10 hover:border-gold/40 text-xs text-gray-300">Best 24/7 Bonds</button>
+                <button onclick="askAiPrompt('How does Reyval (REYV) 3% rebound strategy work?')" class="px-3 py-1.5 rounded-lg bg-white/5 hover:bg-gold/15 border border-white/10 hover:border-gold/40 text-xs text-gray-300">Reyval Rebound Strategy</button>
+              </div>
+
+              <div class="flex gap-2">
+                <input id="ai-user-input" type="text" placeholder="Ask the AI Advisor about stocks, 24/7 bonds, or risk..." onkeydown="if(event.key==='Enter') sendAiMessage()" class="flex-1 bg-[#08090c] border border-white/15 focus:border-gold rounded-xl px-4 py-2.5 text-xs text-white outline-none" />
+                <button onclick="sendAiMessage()" class="gold-btn px-5 py-2.5 rounded-xl text-xs uppercase tracking-wider">Ask AI</button>
+              </div>
+            </div>
+
+            <!-- Sub-view 2: Runnable Python AI Advisor Agent Code -->
+            <div id="advisor-python-panel" class="hidden mt-4 space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-mono text-emerald-400">aureus_ai_advisor.py &mdash; Complete Runnable Python Agent</span>
+                <button onclick="copyPythonCode()" class="px-3 py-1.5 rounded-lg bg-gold/20 hover:bg-gold/30 border border-gold/40 text-gold-light text-xs font-mono">Copy Python Code</button>
+              </div>
+              <pre id="python-code-block" class="h-[380px] overflow-auto p-4 rounded-xl bg-[#050608] border border-white/15 text-[11px] font-mono text-gray-200 leading-relaxed select-all"><code>import math
+from dataclasses import dataclass
+from typing import List, Dict
+
+@dataclass
+class AssetPosition:
+    symbol: str
+    asset_type: str  # "STOCK" or "BOND"
+    quantity: float
+    entry_price: float
+    current_price: float
+    coupon_yield: float = 0.0
+
+class AureusFinancialAdvisorAgent:
+    """
+    Quantitative AI Advisor Agent for Wall Street Equities,
+    Reyval (REYV) Rebound Tracking, and 24/7 Fixed-Income Bonds.
+    """
+    def __init__(self, cash_balance: float, positions: List[AssetPosition]):
+        self.cash_balance = cash_balance
+        self.positions = positions
+
+    def evaluate_portfolio(self) -> Dict[str, float]:
+        holdings_value = sum(p.quantity * p.current_price for p in self.positions)
+        total_value = self.cash_balance + holdings_value
+        bond_value = sum(p.quantity * p.current_price for p in self.positions if p.asset_type == "BOND")
+        stock_value = sum(p.quantity * p.current_price for p in self.positions if p.asset_type == "STOCK")
+        return {
+            "total_value": round(total_value, 2),
+            "cash_pct": round((self.cash_balance / total_value) * 100, 2) if total_value else 0.0,
+            "bond_pct": round((bond_value / total_value) * 100, 2) if total_value else 0.0,
+            "stock_pct": round((stock_value / total_value) * 100, 2) if total_value else 0.0,
+        }
+
+    def analyze_reyval_signal(self, peak_price: float, current_price: float) -> str:
+        drawdown_pct = ((peak_price - current_price) / peak_price) * 100
+        if drawdown_pct >= 3.0:
+            return f"STRONG BUY (REYV): Drawdown hit {drawdown_pct:.2f}% (>=3% threshold). Auto-rebound cycle active."
+        return f"HOLD / ACCUMULATE (REYV): Current drawdown {drawdown_pct:.2f}%. Monitoring 3% rebound trigger."
+
+    def recommend_action(self, market_bonds: List[Dict]) -> str:
+        metrics = self.evaluate_portfolio()
+        best_bond = max(market_bonds, key=lambda b: b["yield"])
+        advice = [
+            f"Portfolio Total: ${metrics['total_value']:,.2f} | Cash: {metrics['cash_pct']}% | Bonds: {metrics['bond_pct']}%",
+            f"Top 24/7 Bond Pick: {best_bond['symbol']} yielding {best_bond['yield']}%.",
+        ]
+        if metrics["cash_pct"] > 50:
+            advice.append("Action: Deploy idle cash into 24/7 Treasuries and NVDA/REYV for optimal risk-adjusted return.")
+        elif metrics["bond_pct"] < 20:
+            advice.append("Action: Increase 24/7 Bond allocation to 25% to stabilize portfolio volatility.")
+        else:
+            advice.append("Action: Portfolio allocation is well-balanced across equities and 24/7 fixed income.")
+        return "\n".join(advice)
+
+if __name__ == "__main__":
+    sample_positions = [
+        AssetPosition("REYV", "STOCK", 50, 140.00, 144.20),
+        AssetPosition("US10Y", "BOND", 100, 98.50, 99.10, coupon_yield=4.42),
+    ]
+    bonds_feed = [{"symbol": "US10Y", "yield": 4.42}, {"symbol": "REYV-BOND", "yield": 7.55}]
+    agent = AureusFinancialAdvisorAgent(cash_balance=83150.00, positions=sample_positions)
+    print(agent.recommend_action(bonds_feed))
+    print(agent.analyze_reyval_signal(peak_price=148.00, current_price=143.40))</code></pre>
+            </div>
+          </div>
+
+          <!-- Comprehensive Written Guide: How to Buy, Sell, Analyze & Research Bonds -->
+          <div class="panel-glass rounded-2xl p-6 space-y-4">
+            <div class="flex items-center justify-between">
+              <h2 class="text-lg font-bold text-gold-light">Masterclass Guide: How to Buy, Sell, Analyze &amp; Research Bonds</h2>
+              <span class="text-[11px] font-mono text-gray-400">FIXED INCOME HANDBOOK</span>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs text-gray-300 leading-relaxed">
+              <div class="bg-black/40 border border-white/10 rounded-xl p-4">
+                <h3 class="font-bold text-white mb-1.5">1. How to Research Bonds</h3>
+                <p>Evaluate three pillars before buying any bond: <strong>Credit Rating</strong> (AAA/AA+ US Treasuries have near-zero default risk, while corporate bonds like REYV-BOND pay higher yields for slightly higher risk), <strong>Maturity Date</strong> (2Y, 10Y, 30Y), and <strong>Issuer Balance Sheet</strong>.</p>
+              </div>
+              <div class="bg-black/40 border border-white/10 rounded-xl p-4">
+                <h3 class="font-bold text-white mb-1.5">2. Analyzing Yield vs. Bond Price</h3>
+                <p>Bond prices and yields move in <strong>opposite directions</strong>. When market interest rates fall, existing bond prices rise above par ($100). Monitor <strong>Yield to Maturity (YTM)</strong> on our 24/7 Bond Desk to lock in high annual income streams.</p>
+              </div>
+              <div class="bg-black/40 border border-white/10 rounded-xl p-4">
+                <h3 class="font-bold text-white mb-1.5">3. Buying Bonds 24/7</h3>
+                <p>Navigate to the <strong>Bonds 24/7</strong> tab or select any bond ticker (e.g., <code>US10Y</code>, <code>AAPL-BOND</code>) in the Trading Terminal. Choose your unit quantity and execute an instant Market Order at any hour of the day or night.</p>
+              </div>
+              <div class="bg-black/40 border border-white/10 rounded-xl p-4">
+                <h3 class="font-bold text-white mb-1.5">4. Selling &amp; Rebalancing</h3>
+                <p>You do not have to hold bonds until maturity. Sell your bond positions anytime in the <strong>Portfolio</strong> or <strong>Trading</strong> page to capture capital appreciation when bond prices rally, or rotate profits back into Wall Street equities.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Column: Embedded YouTube Video Tutorials (5 cols) -->
+        <div class="lg:col-span-5 space-y-6">
+          <div class="card-3d rounded-2xl p-6 space-y-5">
+            <div>
+              <span class="text-[11px] font-mono text-gold uppercase">VIDEO ACADEMY</span>
+              <h2 class="text-lg font-bold text-white">Bond Investing &amp; Chart Analysis Tutorials</h2>
+              <p class="text-xs text-gray-400 mt-1">Curated video lessons on fixed-income bond mechanics, yield curves, and candlestick trading.</p>
+            </div>
+
+            <!-- YouTube Video 1 -->
+            <div class="space-y-2">
+              <div class="aspect-video w-full rounded-xl overflow-hidden border border-white/15 bg-black">
+                <iframe class="w-full h-full" src="https://www.youtube.com/embed/IuyejHOGCro" title="Bonds Explained Simply" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+              </div>
+              <div class="text-xs font-semibold text-white">1. How Bonds Work: Yields, Coupons &amp; Maturity Explained</div>
+            </div>
+
+            <!-- YouTube Video 2 -->
+            <div class="space-y-2">
+              <div class="aspect-video w-full rounded-xl overflow-hidden border border-white/15 bg-black">
+                <iframe class="w-full h-full" src="https://www.youtube.com/embed/C3220672524" title="Understanding Bond Yields and Interest Rates" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+              </div>
+              <div class="text-xs font-semibold text-white">2. Analyzing Bond Yield Curves &amp; Interest Rate Risk</div>
+            </div>
+
+            <!-- YouTube Video 3 -->
+            <div class="space-y-2">
+              <div class="aspect-video w-full rounded-xl overflow-hidden border border-white/15 bg-black">
+                <iframe class="w-full h-full" src="https://www.youtube.com/embed/eynxyoKgpng" title="Candlestick Chart Reading for Beginners" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+              </div>
+              <div class="text-xs font-semibold text-white">3. Mastering Candlestick Charts &amp; Reversal Patterns</div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="border-t border-white/10 bg-[#040405] py-4 px-6 mt-10">
+    <div class="max-w-[1600px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-gray-500">
+      <div>AUREUS TERMINAL &mdash; Simulated Wall Street Top 500 &amp; 24/7 Bond Trading Platform. Educational &amp; Simulation Use Only.</div>
+      <div class="font-mono text-gold/80">Stocks &amp; Bonds Only &bull; Zero Crypto</div>
+    </div>
+  </footer>
+
+  <!-- ========================================================= -->
+  <!-- APPLICATION ENGINE & SIMULATION LOGIC                     -->
+  <!-- ========================================================= -->
+  <script>
+    // ---------------------------------------------------------
+    // 1. STATE & DATA INITIALIZATION (500 WALL ST STOCKS + BONDS)
+    // ---------------------------------------------------------
+    const INITIAL_CASH = 100000.00;
+    let cashBalance = INITIAL_CASH;
+    let openPositions = []; // { symbol, name, type, qty, avgPrice }
+    let closedPositions = []; // { time, symbol, qty, entryPrice, exitPrice, pnl }
+    let selectedTerminalSymbol = 'REYV';
+    let selectedBondSymbol = 'US10Y';
+    let currentOrderSide = 'BUY';
+    let currentPage = 'markets';
+
+    // Reyval (REYV) Special Rebound State
+    const reyvalEngine = {
+      localPeak: 145.00,
+      rebounding: false,
+      profitRate: 0.014, // Continuously changing profit rate
+      reboundTicksLeft: 0
+    };
+
+    // Core Featured Wall Street Stocks (Top tickers including NVDA, AAPL, REYV, etc.)
+    const coreStocks = [
+      { symbol: 'REYV', name: 'Reyval Technologies Corp.', sector: 'Technology', price: 142.50, prevClose: 139.10, mcap: '412B', isReyval: true },
+      { symbol: 'NVDA', name: 'NVIDIA Corporation', sector: 'Technology', price: 138.40, prevClose: 135.50, mcap: '3.38T' },
+      { symbol: 'AAPL', name: 'Apple Inc.', sector: 'Technology', price: 229.80, prevClose: 227.40, mcap: '3.49T' },
+      { symbol: 'MSFT', name: 'Microsoft Corporation', sector: 'Technology', price: 428.50, prevClose: 425.10, mcap: '3.18T' },
+      { symbol: 'AMZN', name: 'Amazon.com Inc.', sector: 'Consumer', price: 208.15, prevClose: 205.80, mcap: '2.19T' },
+      { symbol: 'GOOGL', name: 'Alphabet Inc.', sector: 'Technology', price: 176.90, prevClose: 175.20, mcap: '2.17T' },
+      { symbol: 'META', name: 'Meta Platforms Inc.', sector: 'Technology', price: 589.20, prevClose: 582.00, mcap: '1.49T' },
+      { symbol: 'TSLA', name: 'Tesla Inc.', sector: 'Consumer', price: 342.10, prevClose: 336.50, mcap: '1.09T' },
+      { symbol: 'BRK.B', name: 'Berkshire Hathaway Inc.', sector: 'Financials', price: 468.30, prevClose: 466.90, mcap: '1.01T' },
+      { symbol: 'JPM', name: 'JPMorgan Chase & Co.', sector: 'Financials', price: 244.60, prevClose: 242.10, mcap: '692B' },
+      { symbol: 'V', name: 'Visa Inc.', sector: 'Financials', price: 309.40, prevClose: 307.80, mcap: '615B' },
+      { symbol: 'LLY', name: 'Eli Lilly and Company', sector: 'Healthcare', price: 812.50, prevClose: 805.00, mcap: '771B' },
+      { symbol: 'UNH', name: 'UnitedHealth Group', sector: 'Healthcare', price: 594.20, prevClose: 590.10, mcap: '548B' },
+      { symbol: 'WMT', name: 'Walmart Inc.', sector: 'Consumer', price: 88.45, prevClose: 87.60, mcap: '710B' },
+      { symbol: 'XOM', name: 'Exxon Mobil Corporation', sector: 'Energy', price: 118.70, prevClose: 117.90, mcap: '522B' },
+      { symbol: 'MA', name: 'Mastercard Incorporated', sector: 'Financials', price: 521.80, prevClose: 518.40, mcap: '481B' },
+      { symbol: 'PG', name: 'Procter & Gamble Co.', sector: 'Consumer', price: 171.30, prevClose: 170.50, mcap: '403B' },
+      { symbol: 'COST', name: 'Costco Wholesale Corp.', sector: 'Consumer', price: 918.40, prevClose: 912.00, mcap: '407B' },
+      { symbol: 'HD', name: 'Home Depot Inc.', sector: 'Consumer', price: 406.90, prevClose: 404.20, mcap: '404B' },
+      { symbol: 'AVGO', name: 'Broadcom Inc.', sector: 'Technology', price: 174.60, prevClose: 171.90, mcap: '815B' },
+      { symbol: 'ORCL', name: 'Oracle Corporation', sector: 'Technology', price: 184.25, prevClose: 181.50, mcap: '511B' },
+      { symbol: 'CRM', name: 'Salesforce Inc.', sector: 'Technology', price: 328.70, prevClose: 324.90, mcap: '314B' },
+      { symbol: 'NFLX', name: 'Netflix Inc.', sector: 'Consumer', price: 845.00, prevClose: 836.20, mcap: '362B' },
+      { symbol: 'AMD', name: 'Advanced Micro Devices', sector: 'Technology', price: 146.80, prevClose: 144.30, mcap: '238B' },
+      { symbol: 'GS', name: 'Goldman Sachs Group', sector: 'Financials', price: 586.40, prevClose: 580.10, mcap: '185B' },
+      { symbol: 'CAT', name: 'Caterpillar Inc.', sector: 'Industrials', price: 394.50, prevClose: 391.20, mcap: '191B' },
+      { symbol: 'GE', name: 'GE Aerospace', sector: 'Industrials', price: 182.90, prevClose: 180.40, mcap: '198B' },
+      { symbol: 'BA', name: 'Boeing Company', sector: 'Industrials', price: 156.40, prevClose: 155.00, mcap: '116B' },
+      { symbol: 'CVX', name: 'Chevron Corporation', sector: 'Energy', price: 158.20, prevClose: 157.10, mcap: '286B' },
+      { symbol: 'JNJ', name: 'Johnson & Johnson', sector: 'Healthcare', price: 155.80, prevClose: 155.20, mcap: '375B' }
+    ];
+
+    // Generate full 500 Wall Street Stocks list deterministically
+    const sectorsList = ['Technology', 'Financials', 'Healthcare', 'Consumer', 'Industrials', 'Energy'];
+    const prefixes = ['Apex', 'Vanguard', 'Titan', 'Meridian', 'Sterling', 'Atlas', 'Horizon', 'Summit', 'Pacific', 'Liberty', 'Beacon', 'Citadel', 'Pinnacle', 'Vertex', 'Omni', 'Global', 'Aether', 'Crest', 'Ironclad', 'Sovereign'];
+    const suffixes = ['Holdings', 'Systems', 'Corp', 'Industries', 'Dynamics', 'Capital', 'Bio', 'Energy', 'Logistics', 'Networks', 'Bancorp', 'Group', 'Therapeutics', 'Materials', 'Semiconductors', 'Aero', 'Labs', 'Solutions', 'Financial', 'Motors', 'Retail', 'Partners', 'Enterprises', 'Global'];
+
+    const allStocks = [...coreStocks];
+    const usedTickers = new Set(coreStocks.map(s => s.symbol));
+
+    let idx = 0;
+    while (allStocks.length < 500) {
+      const p = prefixes[idx % prefixes.length];
+      const s = suffixes[Math.floor(idx / prefixes.length) % suffixes.length];
+      const rawTicker = (p.slice(0, 2) + s.slice(0, 2) + ((idx % 9) + 1)).toUpperCase().replace(/[^A-Z]/g, 'X');
+      const ticker = usedTickers.has(rawTicker) ? `WS${100 + allStocks.length}` : rawTicker;
+      usedTickers.add(ticker);
+
+      const basePrice = Number((25 + ((idx * 37) % 480) + ((idx % 99) / 100)).toFixed(2));
+      const changeFactor = 1 + (((idx % 11) - 5) * 0.004);
+      allStocks.push({
+        symbol: ticker,
+        name: `${p} ${s} Inc.`,
+        sector: sectorsList[idx % sectorsList.length],
+        price: basePrice,
+        prevClose: Number((basePrice / changeFactor).toFixed(2)),
+        mcap: `${12 + ((idx * 19) % 180)}B`
+      });
+      idx++;
+    }
+
+    // 24/7 Bonds Universe
+    const allBonds = [
+      { symbol: 'US10Y', name: 'US 10-Year Treasury Note', rating: 'AA+', coupon: 4.25, yield: 4.42, price: 98.45, prevClose: 98.10, desc: 'Benchmark sovereign debt backed by the U.S. Treasury. Trades 24/7 with deep institutional liquidity.' },
+      { symbol: 'US30Y', name: 'US 30-Year Treasury Bond', rating: 'AA+', coupon: 4.50, yield: 4.68, price: 96.80, prevClose: 96.35, desc: 'Long-duration U.S. government bond sensitive to long-term inflation and rate expectations.' },
+      { symbol: 'US2Y', name: 'US 2-Year Treasury Note', rating: 'AA+', coupon: 4.15, yield: 4.21, price: 99.85, prevClose: 99.78, desc: 'Short-term sovereign note offering low duration risk and steady 24/7 yield.' },
+      { symbol: 'REYV-BOND', name: 'Reyval Corp. 7.50% Senior Note', rating: 'A+', coupon: 7.50, yield: 7.38, price: 101.25, prevClose: 100.60, desc: 'High-yield corporate bond issued by Reyval Technologies with continuous 24/7 coupon accrual.' },
+      { symbol: 'AAPL-BOND', name: 'Apple Inc. 4.85% Corporate Bond', rating: 'AAA', coupon: 4.85, yield: 4.72, price: 101.40, prevClose: 101.15, desc: 'Top-rated AAA corporate debt backed by Apple Inc. fortress balance sheet.' },
+      { symbol: 'NVDA-BOND', name: 'NVIDIA 5.10% AI Infrastructure Note', rating: 'AA', coupon: 5.10, yield: 4.95, price: 101.65, prevClose: 101.20, desc: 'Institutional corporate note financing next-generation data center expansion.' },
+      { symbol: 'JPM-BOND', name: 'JPMorgan 5.40% Subordinated Note', rating: 'A+', coupon: 5.40, yield: 5.32, price: 100.80, prevClose: 100.55, desc: 'Global money-center bank fixed-income note trading 24/7 on the Aureus bond desk.' }
+    ];
+
+    // Historical & Live Candlestick Series Store per Asset
+    const candleHistoryMap = {};
+
+    function generateInitialCandles(basePrice, isReyval = false) {
+      const candles = [];
+      let price = basePrice * 0.94;
+      let peak = price;
+      for (let i = 0; i < 48; i++) {
+        const open = price;
+        let movePct = (Math.random() - 0.48) * 0.024;
+        if (isReyval) {
+          if (open > peak) peak = open;
+          if ((peak - open) / peak >= 0.03) {
+            movePct = 0.015 + Math.random() * 0.018; // Rebound into profit
+          }
+        }
+        const close = Number(Math.max(1, open * (1 + movePct)).toFixed(2));
+        const high = Number((Math.max(open, close) * (1 + Math.random() * 0.008)).toFixed(2));
+        const low = Number((Math.min(open, close) * (1 - Math.random() * 0.008)).toFixed(2));
+        candles.push({ open, high, low, close });
+        price = close;
+      }
+      return candles;
+    }
+
+    // Initialize candles for featured stocks & all bonds
+    allStocks.slice(0, 40).forEach(s => {
+      candleHistoryMap[s.symbol] = generateInitialCandles(s.price, s.isReyval);
+      const last = candleHistoryMap[s.symbol].at(-1);
+      s.price = last.close;
+    });
+    allBonds.forEach(b => {
+      candleHistoryMap[b.symbol] = generateInitialCandles(b.price, false);
+      const last = candleHistoryMap[b.symbol].at(-1);
+      b.price = last.close;
+    });
+
+    function getAssetBySymbol(sym) {
+      const stock = allStocks.find(s => s.symbol === sym);
+      if (stock) return { ...stock, assetType: 'STOCK' };
+      const bond = allBonds.find(b => b.symbol === sym);
+      if (bond) return { ...bond, assetType: 'BOND' };
+      return null;
+    }
+
+    function ensureCandlesForSymbol(sym) {
+      if (!candleHistoryMap[sym]) {
+        const asset = getAssetBySymbol(sym);
+        candleHistoryMap[sym] = generateInitialCandles(asset ? asset.price : 100, sym === 'REYV');
+      }
+      return candleHistoryMap[sym];
+    }
+
+    // ---------------------------------------------------------
+    // 2. LIVE SIMULATION TICKER (STOCKS, REYVAL REBOUND & 24/7 BONDS)
+    // ---------------------------------------------------------
+    function simulationTick() {
+      // 1. Update Reyval (REYV) with continuous profit rate & 3% drawdown rebound logic
+      const reyv = allStocks.find(s => s.symbol === 'REYV');
+      if (reyv) {
+        // Continuously vary Reyval's profit rate between 0.6% and 2.8%
+        reyvalEngine.profitRate = Number((0.008 + Math.abs(Math.sin(Date.now() / 3500)) * 0.021).toFixed(4));
+
+        if (reyv.price > reyvalEngine.localPeak) {
+          reyvalEngine.localPeak = reyv.price;
+        }
+        const drawdown = (reyvalEngine.localPeak - reyv.price) / reyvalEngine.localPeak;
+
+        if (drawdown >= 0.03) {
+          reyvalEngine.rebounding = true;
+          reyvalEngine.reboundTicksLeft = 6;
+        }
+
+        let deltaPct = 0;
+        if (reyvalEngine.rebounding && reyvalEngine.reboundTicksLeft > 0) {
+          // Guaranteed strong profit rebound after 3% loss
+          deltaPct = reyvalEngine.profitRate * (0.9 + Math.random() * 0.5);
+          reyvalEngine.reboundTicksLeft--;
+          if (reyvalEngine.reboundTicksLeft === 0) {
+            reyvalEngine.rebounding = false;
+            reyvalEngine.localPeak = reyv.price * (1 + deltaPct);
+          }
+        } else {
+          // Normal upward-biased oscillation with occasional dips to test 3% threshold
+          deltaPct = (Math.random() - 0.44) * 0.014;
+        }
+
+        const newPrice = Number(Math.max(10, reyv.price * (1 + deltaPct)).toFixed(2));
+        appendCandleTick('REYV', newPrice);
+        reyv.price = newPrice;
+      }
+
+      // 2. Update other Top 500 stocks
+      for (let i = 0; i < allStocks.length; i++) {
+        const st = allStocks[i];
+        if (st.symbol === 'REYV') continue;
+        // Update top 40 every tick, and sample across the remaining 460
+        if (i < 40 || Math.random() < 0.25) {
+          const swing = (Math.random() - 0.492) * 0.015;
+          const nextPrice = Number(Math.max(2, st.price * (1 + swing)).toFixed(2));
+          if (candleHistoryMap[st.symbol]) {
+            appendCandleTick(st.symbol, nextPrice);
+          }
+          st.price = nextPrice;
+        }
+      }
+
+      // 3. Update 24/7 Bonds continuously
+      allBonds.forEach(bond => {
+        const bondSwing = (Math.random() - 0.49) * 0.0045;
+        const nextPrice = Number(Math.max(70, Math.min(125, bond.price * (1 + bondSwing))).toFixed(2));
+        // Inverse relationship between bond price and yield
+        const yieldShift = -bondSwing * 18;
+        bond.yield = Number(Math.max(1.5, bond.yield + yieldShift).toFixed(2));
+        appendCandleTick(bond.symbol, nextPrice);
+        bond.price = nextPrice;
+      });
+
+      // Refresh UI elements across active views
+      refreshLiveUI();
+    }
+
+    function appendCandleTick(symbol, newPrice) {
+      const series = ensureCandlesForSymbol(symbol);
+      const lastCandle = series[series.length - 1];
+      // Every 4 ticks start a new candlestick, otherwise mutate current forming candle
+      if (!lastCandle.ticks) lastCandle.ticks = 1;
+      if (lastCandle.ticks >= 4) {
+        series.push({
+          open: lastCandle.close,
+          high: Math.max(lastCandle.close, newPrice),
+          low: Math.min(lastCandle.close, newPrice),
+          close: newPrice,
+          ticks: 1
+        });
+        if (series.length > 65) series.shift();
+      } else {
+        lastCandle.close = newPrice;
+        lastCandle.high = Math.max(lastCandle.high, newPrice);
+        lastCandle.low = Math.min(lastCandle.low, newPrice);
+        lastCandle.ticks++;
+      }
+    }
+
+    function triggerReyvalDipDemo() {
+      const reyv = allStocks.find(s => s.symbol === 'REYV');
+      if (!reyv) return;
+      // Force an immediate 3.1% drop from peak so user sees the automatic profit rebound trigger
+      const dippedPrice = Number((reyvalEngine.localPeak * 0.968).toFixed(2));
+      reyv.price = dippedPrice;
+      appendCandleTick('REYV', dippedPrice);
+      reyvalEngine.rebounding = true;
+      reyvalEngine.reboundTicksLeft = 7;
+      showToast('Reyval (REYV) hit -3.2% threshold! Auto-Rebound Profit Engine triggered.', 'gold');
+      refreshLiveUI();
+    }
+
+    function injectMarketTurn(direction) {
+      const asset = getAssetBySymbol(selectedTerminalSymbol);
+      if (!asset) return;
+      const pct = direction === 'surge' ? 0.028 : -0.028;
+      const targetObj = allStocks.find(s => s.symbol === selectedTerminalSymbol) || allBonds.find(b => b.symbol === selectedTerminalSymbol);
+      if (targetObj) {
+        targetObj.price = Number(Math.max(1, targetObj.price * (1 + pct)).toFixed(2));
+        appendCandleTick(targetObj.symbol, targetObj.price);
+        showToast(`${targetObj.symbol} quick market ${direction === 'surge' ? 'rally (+2.8%)' : 'dip (-2.8%)'} simulated.`, direction === 'surge' ? 'green' : 'red');
+        refreshLiveUI();
+      }
+    }
+
+    // ---------------------------------------------------------
+    // 3. CANDLESTICK & BOND CHARTS RENDERING (HTML5 CANVAS)
+    // ---------------------------------------------------------
+    function drawCandlestickChart() {
+      const canvas = document.getElementById('candleCanvas');
+      if (!canvas) return;
+      const rect = canvas.parentElement.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) return;
+
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+      const ctx = canvas.getContext('2d');
+      ctx.scale(dpr, dpr);
+
+      const width = rect.width;
+      const height = rect.height;
+      const padLeft = 16;
+      const padRight = 68;
+      const padTop = 36;
+      const padBottom = 26;
+      const chartW = width - padLeft - padRight;
+      const chartH = height - padTop - padBottom;
+
+      // Clear background
+      ctx.fillStyle = '#060709';
+      ctx.fillRect(0, 0, width, height);
+
+      const candles = ensureCandlesForSymbol(selectedTerminalSymbol);
+      if (!candles || candles.length === 0) return;
+
+      let minP = Infinity;
+      let maxP = -Infinity;
+      candles.forEach(c => {
+        if (c.low < minP) minP = c.low;
+        if (c.high > maxP) maxP = c.high;
+      });
+      const range = Math.max(0.01, maxP - minP);
+      minP -= range * 0.08;
+      maxP += range * 0.08;
+      const totalRange = maxP - minP;
+
+      const priceToY = (p) => padTop + chartH - ((p - minP) / totalRange) * chartH;
+
+      // Horizontal Grid Lines & Price Axis
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.06)';
+      ctx.lineWidth = 1;
+      ctx.font = '11px JetBrains Mono, monospace';
+      ctx.fillStyle = '#6b7280';
+      ctx.textAlign = 'left';
+
+      const gridSteps = 5;
+      for (let i = 0; i <= gridSteps; i++) {
+        const val = minP + (totalRange / gridSteps) * i;
+        const y = priceToY(val);
+        ctx.beginPath();
+        ctx.moveTo(padLeft, y);
+        ctx.lineTo(width - padRight, y);
+        ctx.stroke();
+        ctx.fillText(`$${val.toFixed(2)}`, width - padRight + 8, y + 4);
+      }
+
+      // Draw Metallic Candlesticks
+      const stepX = chartW / candles.length;
+      const candleW = Math.max(4, Math.min(16, stepX * 0.66));
+
+      candles.forEach((c, idx) => {
+        const xCenter = padLeft + idx * stepX + stepX / 2;
+        const yOpen = priceToY(c.open);
+        const yClose = priceToY(c.close);
+        const yHigh = priceToY(c.high);
+        const yLow = priceToY(c.low);
+        const isBull = c.close >= c.open;
+
+        // Wick
+        ctx.strokeStyle = isBull ? '#34d399' : '#f87171';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(xCenter, yHigh);
+        ctx.lineTo(xCenter, yLow);
+        ctx.stroke();
+
+        // Metallic Gradient Body
+        const bodyTop = Math.min(yOpen, yClose);
+        const bodyHeight = Math.max(2.5, Math.abs(yClose - yOpen));
+        const grad = ctx.createLinearGradient(xCenter - candleW / 2, bodyTop, xCenter + candleW / 2, bodyTop + bodyHeight);
+        if (isBull) {
+          grad.addColorStop(0, '#6ee7b7');
+          grad.addColorStop(0.5, '#10b981');
+          grad.addColorStop(1, '#047857');
+        } else {
+          grad.addColorStop(0, '#fca5a5');
+          grad.addColorStop(0.5, '#ef4444');
+          grad.addColorStop(1, '#991b1b');
+        }
+
+        ctx.fillStyle = grad;
+        ctx.fillRect(xCenter - candleW / 2, bodyTop, candleW, bodyHeight);
+
+        // Subtle metallic highlight border
+        ctx.strokeStyle = isBull ? 'rgba(167, 243, 208, 0.45)' : 'rgba(254, 202, 202, 0.4)';
+        ctx.lineWidth = 0.7;
+        ctx.strokeRect(xCenter - candleW / 2, bodyTop, candleW, bodyHeight);
+      });
+
+      // Current Price Dotted Line & Gold Tag
+      const lastClose = candles[candles.length - 1].close;
+      const lastY = priceToY(lastClose);
+      ctx.setLineDash([4, 4]);
+      ctx.strokeStyle = '#d4af37';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(padLeft, lastY);
+      ctx.lineTo(width - padRight, lastY);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.fillStyle = '#d4af37';
+      ctx.fillRect(width - padRight + 2, lastY - 10, 62, 20);
+      ctx.fillStyle = '#050505';
+      ctx.font = 'bold 10px JetBrains Mono, monospace';
+      ctx.fillText(`$${lastClose.toFixed(2)}`, width - padRight + 6, lastY + 3);
+    }
+
+    function drawBondAnalysisChart() {
+      const canvas = document.getElementById('bondChartCanvas');
+      if (!canvas) return;
+      const rect = canvas.parentElement.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) return;
+
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+      const ctx = canvas.getContext('2d');
+      ctx.scale(dpr, dpr);
+
+      const width = rect.width;
+      const height = rect.height;
+      ctx.fillStyle = '#060709';
+      ctx.fillRect(0, 0, width, height);
+
+      const series = ensureCandlesForSymbol(selectedBondSymbol);
+      const prices = series.map(c => c.close);
+      const minP = Math.min(...prices) * 0.996;
+      const maxP = Math.max(...prices) * 1.004;
+      const range = Math.max(0.05, maxP - minP);
+
+      const padX = 24;
+      const padY = 28;
+      const w = width - padX * 2;
+      const h = height - padY * 2;
+
+      // Area Gradient
+      const areaGrad = ctx.createLinearGradient(0, padY, 0, height - padY);
+      areaGrad.addColorStop(0, 'rgba(212, 175, 55, 0.32)');
+      areaGrad.addColorStop(1, 'rgba(212, 175, 55, 0.0)');
+
+      ctx.beginPath();
+      prices.forEach((p, idx) => {
+        const x = padX + (idx / (prices.length - 1)) * w;
+        const y = padY + h - ((p - minP) / range) * h;
+        if (idx === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.strokeStyle = '#d4af37';
+      ctx.lineWidth = 2.4;
+      ctx.stroke();
+
+      ctx.lineTo(padX + w, padY + h);
+      ctx.lineTo(padX, padY + h);
+      ctx.closePath();
+      ctx.fillStyle = areaGrad;
+      ctx.fill();
+    }
+
+    function drawFutureProjectionChart(years, ratePct, startVal) {
+      const canvas = document.getElementById('futureChartCanvas');
+      if (!canvas) return;
+      const rect = canvas.parentElement.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) return;
+
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+      const ctx = canvas.getContext('2d');
+      ctx.scale(dpr, dpr);
+
+      const width = rect.width;
+      const height = rect.height;
+      ctx.fillStyle = '#060709';
+      ctx.fillRect(0, 0, width, height);
+
+      const points = [];
+      for (let y = 0; y <= years; y++) {
+        points.push(startVal * Math.pow(1 + ratePct / 100, y));
+      }
+
+      const maxV = Math.max(...points) * 1.05;
+      const minV = startVal * 0.95;
+      const range = Math.max(100, maxV - minV);
+      const padX = 48;
+      const padY = 24;
+      const w = width - padX * 1.5;
+      const h = height - padY * 2;
+
+      const grad = ctx.createLinearGradient(0, padY, 0, height - padY);
+      grad.addColorStop(0, 'rgba(16, 185, 129, 0.35)');
+      grad.addColorStop(1, 'rgba(16, 185, 129, 0.0)');
+
+      ctx.beginPath();
+      points.forEach((val, i) => {
+        const x = padX + (i / Math.max(1, years)) * w;
+        const y = padY + h - ((val - minV) / range) * h;
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.strokeStyle = '#10b981';
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+
+      ctx.lineTo(padX + w, padY + h);
+      ctx.lineTo(padX, padY + h);
+      ctx.closePath();
+      ctx.fillStyle = grad;
+      ctx.fill();
+
+      // Year labels
+      ctx.fillStyle = '#9ca3af';
+      ctx.font = '10px JetBrains Mono, monospace';
+      ctx.fillText('Now', padX, height - 6);
+      ctx.fillText(`Year ${years}: $${Math.round(points[points.length - 1]).toLocaleString()}`, padX + w - 135, padY + 12);
+    }
+
+    // ---------------------------------------------------------
+    // 4. ORDER EXECUTION & PORTFOLIO CALCULATIONS
+    // ---------------------------------------------------------
+    function setOrderSide(side) {
+      currentOrderSide = side;
+      const buyBtn = document.getElementById('order-side-buy');
+      const sellBtn = document.getElementById('order-side-sell');
+      const submitBtn = document.getElementById('submit-order-btn');
+
+      if (side === 'BUY') {
+        buyBtn.className = 'py-2 rounded-lg text-xs font-bold uppercase tracking-wider metallic-green-btn';
+        sellBtn.className = 'py-2 rounded-lg text-xs font-bold uppercase tracking-wider text-gray-400 hover:text-white';
+        submitBtn.className = 'w-full py-3 rounded-xl text-sm uppercase tracking-wider metallic-green-btn mt-2';
+        submitBtn.textContent = `Buy ${selectedTerminalSymbol}`;
+      } else {
+        sellBtn.className = 'py-2 rounded-lg text-xs font-bold uppercase tracking-wider metallic-red-btn';
+        buyBtn.className = 'py-2 rounded-lg text-xs font-bold uppercase tracking-wider text-gray-400 hover:text-white';
+        submitBtn.className = 'w-full py-3 rounded-xl text-sm uppercase tracking-wider metallic-red-btn mt-2';
+        submitBtn.textContent = `Sell ${selectedTerminalSymbol}`;
+      }
+      updateOrderPreview();
+    }
+
+    function adjustQty(delta) {
+      const inp = document.getElementById('order-qty-input');
+      inp.value = Math.max(1, (parseInt(inp.value, 10) || 0) + delta);
+      updateOrderPreview();
+    }
+
+    function setMaxOrderQty() {
+      const asset = getAssetBySymbol(selectedTerminalSymbol);
+      if (!asset) return;
+      const inp = document.getElementById('order-qty-input');
+      if (currentOrderSide === 'BUY') {
+        const maxShares = Math.floor(cashBalance / asset.price);
+        inp.value = Math.max(1, maxShares);
+      } else {
+        const pos = openPositions.find(p => p.symbol === selectedTerminalSymbol);
+        inp.value = pos ? pos.qty : 1;
+      }
+      updateOrderPreview();
+    }
+
+    function updateOrderPreview() {
+      const asset = getAssetBySymbol(selectedTerminalSymbol);
+      if (!asset) return;
+      const qty = Math.max(1, parseInt(document.getElementById('order-qty-input').value, 10) || 1);
+      const total = qty * asset.price;
+
+      document.getElementById('preview-exec-price').textContent = `$${asset.price.toFixed(2)}`;
+      document.getElementById('preview-total-cost').textContent = `$${total.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+      document.getElementById('preview-cash-avail').textContent = `$${cashBalance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    }
+
+    function executeTradeOrder() {
+      const asset = getAssetBySymbol(selectedTerminalSymbol);
+      if (!asset) return;
+      const qty = parseInt(document.getElementById('order-qty-input').value, 10);
+      if (!qty || qty <= 0) {
+        showToast('Enter a valid quantity greater than 0.', 'red');
+        return;
+      }
+
+      const totalAmount = Number((qty * asset.price).toFixed(2));
+
+      if (currentOrderSide === 'BUY') {
+        if (totalAmount > cashBalance) {
+          showToast(`Insufficient buying power ($${cashBalance.toFixed(2)} available).`, 'red');
+          return;
+        }
+        cashBalance = Number((cashBalance - totalAmount).toFixed(2));
+        const existing = openPositions.find(p => p.symbol === asset.symbol);
+        if (existing) {
+          const newTotalCost = existing.avgPrice * existing.qty + totalAmount;
+          existing.qty += qty;
+          existing.avgPrice = Number((newTotalCost / existing.qty).toFixed(2));
+        } else {
+          openPositions.push({
+            symbol: asset.symbol,
+            name: asset.name,
+            type: asset.assetType,
+            qty: qty,
+            avgPrice: asset.price
+          });
+        }
+        addTapeEntry('BUY', asset.symbol, qty, asset.price);
+        showToast(`Bought ${qty} ${asset.symbol} @ $${asset.price.toFixed(2)}`, 'green');
+      } else {
+        const existingIdx = openPositions.findIndex(p => p.symbol === asset.symbol);
+        if (existingIdx === -1 || openPositions[existingIdx].qty < qty) {
+          showToast(`Insufficient ${asset.symbol} holdings to sell ${qty} units.`, 'red');
+          return;
+        }
+        const pos = openPositions[existingIdx];
+        const pnl = Number(((asset.price - pos.avgPrice) * qty).toFixed(2));
+        cashBalance = Number((cashBalance + totalAmount).toFixed(2));
+
+        closedPositions.unshift({
+          time: new Date().toLocaleTimeString(),
+          symbol: asset.symbol,
+          qty: qty,
+          entryPrice: pos.avgPrice,
+          exitPrice: asset.price,
+          pnl: pnl
+        });
+
+        pos.qty -= qty;
+        if (pos.qty <= 0) {
+          openPositions.splice(existingIdx, 1);
+        }
+        addTapeEntry('SELL', asset.symbol, qty, asset.price);
+        showToast(`Sold ${qty} ${asset.symbol} @ $${asset.price.toFixed(2)} (P&L: ${pnl >= 0 ? '+' : ''}$${pnl.toFixed(2)})`, pnl >= 0 ? 'green' : 'red');
+      }
+
+      refreshLiveUI();
+    }
+
+    function closePositionImmediately(symbol) {
+      const pos = openPositions.find(p => p.symbol === symbol);
+      const asset = getAssetBySymbol(symbol);
+      if (!pos || !asset) return;
+
+      const proceeds = Number((pos.qty * asset.price).toFixed(2));
+      const pnl = Number(((asset.price - pos.avgPrice) * pos.qty).toFixed(2));
+      cashBalance = Number((cashBalance + proceeds).toFixed(2));
+
+      closedPositions.unshift({
+        time: new Date().toLocaleTimeString(),
+        symbol: pos.symbol,
+        qty: pos.qty,
+        entryPrice: pos.avgPrice,
+        exitPrice: asset.price,
+        pnl: pnl
+      });
+
+      openPositions = openPositions.filter(p => p.symbol !== symbol);
+      addTapeEntry('CLOSE', symbol, pos.qty, asset.price);
+      showToast(`Closed ${symbol} position (${pnl >= 0 ? '+' : ''}$${pnl.toFixed(2)})`, pnl >= 0 ? 'green' : 'red');
+      refreshLiveUI();
+    }
+
+    function quickBuySelectedBond() {
+      const bond = allBonds.find(b => b.symbol === selectedBondSymbol);
+      if (!bond) return;
+      const qty = Math.max(1, parseInt(document.getElementById('quick-bond-qty').value, 10) || 10);
+      const cost = Number((qty * bond.price).toFixed(2));
+      if (cost > cashBalance) {
+        showToast('Insufficient cash for bond purchase.', 'red');
+        return;
+      }
+      cashBalance = Number((cashBalance - cost).toFixed(2));
+      const existing = openPositions.find(p => p.symbol === bond.symbol);
+      if (existing) {
+        existing.avgPrice = Number(((existing.avgPrice * existing.qty + cost) / (existing.qty + qty)).toFixed(2));
+        existing.qty += qty;
+      } else {
+        openPositions.push({
+          symbol: bond.symbol,
+          name: bond.name,
+          type: 'BOND 24/7',
+          qty: qty,
+          avgPrice: bond.price
+        });
+      }
+      addTapeEntry('BUY BOND', bond.symbol, qty, bond.price);
+      showToast(`Purchased ${qty} units of ${bond.symbol} (24/7 Bond)`, 'green');
+      refreshLiveUI();
+    }
+
+    function resetPortfolioSimulation() {
+      cashBalance = INITIAL_CASH;
+      openPositions = [];
+      closedPositions = [];
+      showToast('Portfolio reset to $100,000.00 initial capital.', 'gold');
+      refreshLiveUI();
+    }
+
+    // ---------------------------------------------------------
+    // 5. NAVIGATION & UI RENDERING
+    // ---------------------------------------------------------
+    function switchPage(pageId) {
+      currentPage = pageId;
+      document.querySelectorAll('.page-view').forEach(el => el.classList.add('hidden'));
+      const target = document.getElementById(`page-${pageId}`);
+      if (target) target.classList.remove('hidden');
+
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        if (btn.dataset.page === pageId) {
+          btn.className = 'nav-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all flex items-center gap-2 whitespace-nowrap bg-gold/20 text-gold-light border border-gold/40';
+        } else {
+          btn.className = 'nav-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all flex items-center gap-2 whitespace-nowrap text-gray-400 hover:text-white hover:bg-white/5 border border-transparent';
+        }
+      });
+
+      refreshLiveUI();
+    }
+
+    function openAssetInTerminal(symbol) {
+      selectedTerminalSymbol = symbol;
+      const selectEl = document.getElementById('terminal-asset-select');
+      if (selectEl) {
+        // Ensure option exists
+        if (!Array.from(selectEl.options).some(o => o.value === symbol)) {
+          const asset = getAssetBySymbol(symbol);
+          if (asset) {
+            const opt = document.createElement('option');
+            opt.value = asset.symbol;
+            opt.textContent = `${asset.symbol} — ${asset.name}`;
+            selectEl.appendChild(opt);
+          }
+        }
+        selectEl.value = symbol;
+      }
+      switchPage('trading');
+      setOrderSide('BUY');
+    }
+
+    function selectTerminalAsset(symbol) {
+      selectedTerminalSymbol = symbol;
+      setOrderSide(currentOrderSide);
+      refreshLiveUI();
+    }
+
+    function inspectBond(symbol) {
+      selectedBondSymbol = symbol;
+      refreshLiveUI();
+    }
+
+    function populateTerminalSelector() {
+      const sel = document.getElementById('terminal-asset-select');
+      if (!sel) return;
+      sel.innerHTML = '';
+      const featuredList = [...allStocks.slice(0, 30), ...allBonds];
+      featuredList.forEach(item => {
+        const opt = document.createElement('option');
+        opt.value = item.symbol;
+        opt.textContent = `${item.symbol} — ${item.name}`;
+        sel.appendChild(opt);
+      });
+      sel.value = selectedTerminalSymbol;
+    }
+
+    function renderStocksTable() {
+      const tbody = document.getElementById('stocks-500-tbody');
+      if (!tbody) return;
+      const query = (document.getElementById('stock-search-input')?.value || '').trim().toUpperCase();
+      const sector = document.getElementById('sector-filter')?.value || 'ALL';
+
+      const filtered = allStocks.filter(s => {
+        const matchesQuery = !query || s.symbol.includes(query) || s.name.toUpperCase().includes(query);
+        const matchesSector = sector === 'ALL' || s.sector === sector;
+        return matchesQuery && matchesSector;
+      });
+
+      const slice = filtered.slice(0, 120); // Smooth DOM performance while searchable across all 500
+      tbody.innerHTML = slice.map(s => {
+        const diff = s.price - s.prevClose;
+        const pct = ((diff / s.prevClose) * 100).toFixed(2);
+        const isUp = diff >= 0;
+        const rowHighlight = s.symbol === 'REYV' ? 'bg-gold/10 hover:bg-gold/15' : 'hover:bg-white/[0.03]';
+        return `
+          <tr class="${rowHighlight} transition">
+            <td class="py-2.5 px-4 font-bold ${s.symbol === 'REYV' ? 'text-gold-light' : 'text-white'}">
+              ${s.symbol} ${s.symbol === 'REYV' ? '<span class="ml-1 text-[9px] px-1.5 py-0.5 rounded bg-gold/20 text-gold">3% REBOUND</span>' : ''}
+            </td>
+            <td class="py-2.5 px-4 text-gray-300 font-sans">${s.name}</td>
+            <td class="py-2.5 px-4 text-gray-400 hidden sm:table-cell font-sans">${s.sector}</td>
+            <td class="py-2.5 px-4 text-white font-semibold">$${s.price.toFixed(2)}</td>
+            <td class="py-2.5 px-4 ${isUp ? 'text-emerald-400' : 'text-red-400'}">${isUp ? '+' : ''}${pct}%</td>
+            <td class="py-2.5 px-4 text-gray-400 hidden md:table-cell">${s.mcap}</td>
+            <td class="py-2.5 px-4 text-right">
+              <button onclick="openAssetInTerminal('${s.symbol}')" class="px-2.5 py-1 rounded-lg bg-gold/15 hover:bg-gold text-gold-light hover:text-black font-semibold transition">Chart &amp; Trade</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      document.getElementById('stocks-count-label').textContent = `Showing ${slice.length} of ${filtered.length} matching Wall Street 500 stocks`;
+    }
+
+    function updateFutureProjection() {
+      const years = parseInt(document.getElementById('proj-years-slider').value, 10);
+      const rate = parseFloat(document.getElementById('proj-rate-slider').value);
+      document.getElementById('slider-years-val').textContent = `${years} ${years === 1 ? 'Year' : 'Years'}`;
+      document.getElementById('slider-rate-val').textContent = `${rate.toFixed(1)}%`;
+      document.getElementById('proj-years-label').textContent = `${years}Y`;
+
+      const holdingsVal = openPositions.reduce((sum, p) => {
+        const a = getAssetBySymbol(p.symbol);
+        return sum + (a ? a.price * p.qty : p.avgPrice * p.qty);
+      }, 0);
+      const currentTotal = cashBalance + holdingsVal;
+      const futureVal = currentTotal * Math.pow(1 + rate / 100, years);
+
+      document.getElementById('port-future-val').textContent = `$${futureVal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+      if (currentPage === 'portfolio') {
+        drawFutureProjectionChart(years, rate, currentTotal);
+      }
+    }
+
+    function refreshLiveUI() {
+      // Calculate Portfolio Totals
+      let holdingsValue = 0;
+      openPositions.forEach(p => {
+        const asset = getAssetBySymbol(p.symbol);
+        const curPrice = asset ? asset.price : p.avgPrice;
+        holdingsValue += curPrice * p.qty;
+      });
+      const totalNetWorth = Number((cashBalance + holdingsValue).toFixed(2));
+      const totalPnl = Number((totalNetWorth - INITIAL_CASH).toFixed(2));
+      const totalPnlPct = ((totalPnl / INITIAL_CASH) * 100).toFixed(2);
+
+      // Header KPIs
+      document.getElementById('header-net-worth').textContent = `$${totalNetWorth.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+      document.getElementById('header-cash').textContent = `$${cashBalance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+      // Ticker Tape
+      const tapeSymbols = ['REYV', 'NVDA', 'AAPL', 'MSFT', 'TSLA', 'US10Y', 'US30Y', 'REYV-BOND', 'JPM', 'AMZN'];
+      const tapeEl = document.getElementById('ticker-tape');
+      if (tapeEl) {
+        tapeEl.innerHTML = tapeSymbols.map(sym => {
+          const a = getAssetBySymbol(sym);
+          if (!a) return '';
+          const pct = (((a.price - a.prevClose) / a.prevClose) * 100).toFixed(2);
+          const up = pct >= 0;
+          return `
+            <button onclick="openAssetInTerminal('${a.symbol}')" class="inline-flex items-center gap-1.5 hover:bg-white/5 px-2 py-0.5 rounded transition">
+              <span class="font-bold ${a.symbol === 'REYV' ? 'text-gold-light' : 'text-gray-200'}">${a.symbol}</span>
+              <span class="text-white">$${a.price.toFixed(2)}</span>
+              <span class="${up ? 'text-emerald-400' : 'text-red-400'}">${up ? '+' : ''}${pct}%</span>
+            </button>
+          `;
+        }).join('');
+      }
+
+      // Page 1: Markets Overview
+      if (currentPage === 'markets') {
+        document.getElementById('kpi-total-value').textContent = `$${totalNetWorth.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+        const pnlEl = document.getElementById('kpi-total-pnl');
+        pnlEl.textContent = `${totalPnl >= 0 ? '+' : ''}$${totalPnl.toFixed(2)} (${totalPnlPct}%) All-Time`;
+        pnlEl.className = `text-xs font-mono mt-2 ${totalPnl >= 0 ? 'text-emerald-400' : 'text-red-400'}`;
+
+        const reyv = allStocks.find(s => s.symbol === 'REYV');
+        if (reyv) {
+          const rPct = (((reyv.price - reyv.prevClose) / reyv.prevClose) * 100).toFixed(2);
+          const drawdown = Math.max(0, ((reyvalEngine.localPeak - reyv.price) / reyvalEngine.localPeak) * 100).toFixed(2);
+          document.getElementById('kpi-reyv-price').textContent = `$${reyv.price.toFixed(2)}`;
+          document.getElementById('kpi-reyv-change').textContent = `${rPct >= 0 ? '+' : ''}${rPct}%`;
+          document.getElementById('kpi-reyv-change').className = `text-xs font-mono ${rPct >= 0 ? 'text-emerald-400' : 'text-red-400'}`;
+          document.getElementById('reyv-peak-display').textContent = `$${reyvalEngine.localPeak.toFixed(2)}`;
+          document.getElementById('reyv-drawdown-display').textContent = `${drawdown}%`;
+          document.getElementById('reyv-rate-display').textContent = `+${(reyvalEngine.profitRate * 100).toFixed(2)}%/t`;
+        }
+
+        // Top Bonds of the Day table
+        const topBondsBody = document.getElementById('top-bonds-overview-tbody');
+        if (topBondsBody) {
+          topBondsBody.innerHTML = allBonds.slice(0, 5).map(b => `
+            <tr class="hover:bg-white/[0.03]">
+              <td class="py-2.5 px-3 font-bold text-gold-light">${b.symbol} <span class="text-gray-400 font-sans font-normal block text-[11px]">${b.name}</span></td>
+              <td class="py-2.5 px-3 text-gray-300">${b.rating}</td>
+              <td class="py-2.5 px-3 text-gray-300">${b.coupon.toFixed(2)}%</td>
+              <td class="py-2.5 px-3 text-emerald-400 font-semibold">${b.yield.toFixed(2)}%</td>
+              <td class="py-2.5 px-3 text-white">$${b.price.toFixed(2)}</td>
+              <td class="py-2.5 px-3 text-right">
+                <button onclick="openAssetInTerminal('${b.symbol}')" class="px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/30 text-emerald-300 text-[11px]">Trade 24/7</button>
+              </td>
+            </tr>
+          `).join('');
+        }
+
+        renderStocksTable();
+      }
+
+      // Page 2: Trading & Candlestick Terminal
+      if (currentPage === 'trading') {
+        const asset = getAssetBySymbol(selectedTerminalSymbol);
+        if (asset) {
+          const pct = (((asset.price - asset.prevClose) / asset.prevClose) * 100).toFixed(2);
+          const up = pct >= 0;
+          document.getElementById('term-asset-name').textContent = asset.name;
+          document.getElementById('term-asset-badge').textContent = asset.assetType === 'BOND' ? '24/7 BOND' : 'WALL ST STOCK';
+          document.getElementById('term-live-price').textContent = `$${asset.price.toFixed(2)}`;
+          const chgEl = document.getElementById('term-live-change');
+          chgEl.textContent = `${up ? '+' : ''}${pct}%`;
+          chgEl.className = up ? 'text-emerald-400' : 'text-red-400';
+
+          const series = ensureCandlesForSymbol(selectedTerminalSymbol);
+          const highs = series.map(c => c.high);
+          const lows = series.map(c => c.low);
+          document.getElementById('term-high-low').textContent = `H: $${Math.max(...highs).toFixed(2)} • L: $${Math.min(...lows).toFixed(2)}`;
+        }
+        updateOrderPreview();
+        drawCandlestickChart();
+      }
+
+      // Page 3: Bonds 24/7
+      if (currentPage === 'bonds') {
+        const b = allBonds.find(x => x.symbol === selectedBondSymbol) || allBonds[0];
+        document.getElementById('bond-chart-title').textContent = `${b.name} (${b.symbol}) — 24/7 Price & Yield Analysis`;
+        document.getElementById('inspector-bond-name').textContent = b.name;
+        document.getElementById('inspector-bond-price').textContent = `$${b.price.toFixed(2)}`;
+        document.getElementById('inspector-bond-yield').textContent = `${b.yield.toFixed(2)}%`;
+        document.getElementById('inspector-bond-coupon').textContent = `${b.coupon.toFixed(2)}%`;
+        document.getElementById('inspector-bond-rating').textContent = b.rating;
+        document.getElementById('inspector-bond-desc').textContent = b.desc;
+
+        const fullBondsBody = document.getElementById('full-bonds-tbody');
+        fullBondsBody.innerHTML = allBonds.map(item => `
+          <tr class="hover:bg-white/[0.03] ${item.symbol === selectedBondSymbol ? 'bg-gold/10' : ''}">
+            <td class="py-3 px-4 font-bold text-gold-light">${item.symbol}</td>
+            <td class="py-3 px-4 text-white font-sans">${item.name}</td>
+            <td class="py-3 px-4 text-gray-300">${item.rating}</td>
+            <td class="py-3 px-4 text-gray-300">${item.coupon.toFixed(2)}%</td>
+            <td class="py-3 px-4 text-emerald-400 font-bold">${item.yield.toFixed(2)}%</td>
+            <td class="py-3 px-4 text-white font-semibold">$${item.price.toFixed(2)}</td>
+            <td class="py-3 px-4"><span class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 text-[10px]">LIVE 24/7</span></td>
+            <td class="py-3 px-4 text-right space-x-1.5">
+              <button onclick="inspectBond('${item.symbol}')" class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-white">Analyze</button>
+              <button onclick="openAssetInTerminal('${item.symbol}')" class="px-2.5 py-1 rounded-lg bg-gold/20 hover:bg-gold text-gold-light hover:text-black font-semibold">Candle Chart</button>
+            </td>
+          </tr>
+        `).join('');
+
+        drawBondAnalysisChart();
+      }
+
+      // Page 4: Portfolio
+      if (currentPage === 'portfolio') {
+        document.getElementById('port-current-val').textContent = `$${totalNetWorth.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+        const retEl = document.getElementById('port-total-return');
+        retEl.textContent = `${totalPnl >= 0 ? '+' : ''}$${totalPnl.toFixed(2)} (${totalPnlPct}%)`;
+        retEl.className = `text-xs font-mono mt-2 ${totalPnl >= 0 ? 'text-emerald-400' : 'text-red-400'}`;
+
+        document.getElementById('port-invested-val').textContent = `$${holdingsValue.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+        document.getElementById('port-open-count').textContent = `${openPositions.length} Active Open Position${openPositions.length === 1 ? '' : 's'}`;
+        document.getElementById('port-cash-val').textContent = `$${cashBalance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+        const openBody = document.getElementById('open-positions-tbody');
+        if (openPositions.length === 0) {
+          openBody.innerHTML = `<tr><td colspan="8" class="py-6 text-center text-gray-500 font-sans">No open positions yet. Visit Live Trading &amp; Charts or Bonds 24/7 to open your first position.</td></tr>`;
+        } else {
+          openBody.innerHTML = openPositions.map(pos => {
+            const asset = getAssetBySymbol(pos.symbol);
+            const cur = asset ? asset.price : pos.avgPrice;
+            const mktVal = cur * pos.qty;
+            const uPnl = (cur - pos.avgPrice) * pos.qty;
+            const uPct = (((cur - pos.avgPrice) / pos.avgPrice) * 100).toFixed(2);
+            return `
+              <tr class="hover:bg-white/[0.03]">
+                <td class="py-3 px-4 font-bold text-gold-light">${pos.symbol} <span class="block text-[11px] text-gray-400 font-sans font-normal">${pos.name}</span></td>
+                <td class="py-3 px-4 text-gray-300">${pos.type}</td>
+                <td class="py-3 px-4 text-white">${pos.qty}</td>
+                <td class="py-3 px-4 text-gray-300">$${pos.avgPrice.toFixed(2)}</td>
+                <td class="py-3 px-4 text-white font-semibold">$${cur.toFixed(2)}</td>
+                <td class="py-3 px-4 text-white">$${mktVal.toFixed(2)}</td>
+                <td class="py-3 px-4 ${uPnl >= 0 ? 'text-emerald-400' : 'text-red-400'} font-semibold">${uPnl >= 0 ? '+' : ''}$${uPnl.toFixed(2)} (${uPct}%)</td>
+                <td class="py-3 px-4 text-right">
+                  <button onclick="closePositionImmediately('${pos.symbol}')" class="px-3 py-1 rounded-lg bg-red-500/20 hover:bg-red-500 text-red-300 hover:text-white font-semibold transition">Close Position</button>
+                </td>
+              </tr>
+            `;
+          }).join('');
+        }
+
+        const closedBody = document.getElementById('closed-positions-tbody');
+        const totalRealized = closedPositions.reduce((s, c) => s + c.pnl, 0);
+        document.getElementById('realized-pnl-badge').textContent = `Realized P&L: ${totalRealized >= 0 ? '+' : ''}$${totalRealized.toFixed(2)}`;
+        if (closedPositions.length === 0) {
+          closedBody.innerHTML = `<tr><td colspan="6" class="py-5 text-center text-gray-500 font-sans">No closed trades recorded yet.</td></tr>`;
+        } else {
+          closedBody.innerHTML = closedPositions.map(c => `
+            <tr>
+              <td class="py-2.5 px-4 text-gray-400">${c.time}</td>
+              <td class="py-2.5 px-4 font-bold text-white">${c.symbol}</td>
+              <td class="py-2.5 px-4 text-gray-300">${c.qty}</td>
+              <td class="py-2.5 px-4 text-gray-300">$${c.entryPrice.toFixed(2)}</td>
+              <td class="py-2.5 px-4 text-white">$${c.exitPrice.toFixed(2)}</td>
+              <td class="py-2.5 px-4 text-right font-bold ${c.pnl >= 0 ? 'text-emerald-400' : 'text-red-400'}">${c.pnl >= 0 ? '+' : ''}$${c.pnl.toFixed(2)}</td>
+            </tr>
+          `).join('');
+        }
+
+        updateFutureProjection();
+      }
+    }
+
+    // ---------------------------------------------------------
+    // 6. AI ADVISOR CHAT & PYTHON CODE TABS
+    // ---------------------------------------------------------
+    function toggleAdvisorTab(tab) {
+      const chatPanel = document.getElementById('advisor-chat-panel');
+      const pyPanel = document.getElementById('advisor-python-panel');
+      const chatBtn = document.getElementById('tab-ai-chat');
+      const pyBtn = document.getElementById('tab-ai-python');
+
+      if (tab === 'chat') {
+        chatPanel.classList.remove('hidden');
+        pyPanel.classList.add('hidden');
+        chatBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-gold text-black';
+        pyBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold text-gray-300 hover:text-white';
+      } else {
+        chatPanel.classList.add('hidden');
+        pyPanel.classList.remove('hidden');
+        pyBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-gold text-black';
+        chatBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold text-gray-300 hover:text-white';
+      }
+    }
+
+    function askAiPrompt(text) {
+      document.getElementById('ai-user-input').value = text;
+      sendAiMessage();
+    }
+
+    function sendAiMessage() {
+      const input = document.getElementById('ai-user-input');
+      const query = input.value.trim();
+      if (!query) return;
+      input.value = '';
+
+      const chatBox = document.getElementById('ai-chat-messages');
+      chatBox.innerHTML += `
+        <div class="bg-white/5 border border-white/10 rounded-xl p-3 text-right text-white ml-8">
+          <div class="font-mono text-[10px] text-gray-400 mb-0.5">YOU</div>
+          ${escapeHtml(query)}
+        </div>
+      `;
+
+      // Intelligent live portfolio-aware advisor response
+      const reply = generateAdvisorResponse(query);
+      setTimeout(() => {
+        chatBox.innerHTML += `
+          <div class="bg-[#14171f] border border-gold/30 rounded-xl p-3.5 text-gray-200 mr-6">
+            <div class="font-mono text-[10px] text-gold mb-1">AUREUS PYTHON AGENT &bull; QUANT INSIGHT</div>
+            ${reply}
+          </div>
+        `;
+        chatBox.scrollTop = chatBox.scrollHeight;
+      }, 280);
+    }
+
+    function generateAdvisorResponse(q) {
+      const lower = q.toLowerCase();
+      const reyv = allStocks.find(s => s.symbol === 'REYV');
+      const topBond = [...allBonds].sort((a, b) => b.yield - a.yield)[0];
+      const holdingsVal = openPositions.reduce((s, p) => {
+        const a = getAssetBySymbol(p.symbol);
+        return s + (a ? a.price * p.qty : 0);
+      }, 0);
+      const totalVal = cashBalance + holdingsVal;
+
+      if (lower.includes('reyv') || lower.includes('rebound')) {
+        return `<strong>Reyval (REYV) Quantitative Signal:</strong> Currently trading at <span class="text-gold-light font-mono">$${reyv.price.toFixed(2)}</span> with a local peak of <span class="font-mono">$${reyvalEngine.localPeak.toFixed(2)}</span>. Our Python engine monitors for any <strong>3.0% drawdown</strong>—once triggered, institutional buy programs initiate a multi-tick profit rebound at a dynamic rate (currently <span class="text-emerald-400 font-mono">+${(reyvalEngine.profitRate * 100).toFixed(2)}%/tick</span>).`;
+      }
+      if (lower.includes('bond') || lower.includes('yield')) {
+        return `<strong>24/7 Fixed-Income Desk Scan:</strong> All 7 sovereign and corporate bonds are actively trading 24/7. The highest yield currently available is <strong>${topBond.symbol} (${topBond.name})</strong> at <span class="text-emerald-400 font-mono">${topBond.yield.toFixed(2)}% YTM</span> priced at <span class="font-mono">$${topBond.price.toFixed(2)}</span>. For AAA safety, consider <strong>AAPL-BOND</strong> or <strong>US10Y</strong>.`;
+      }
+      return `<strong>Portfolio Diagnostic ($${totalVal.toLocaleString('en-US', { minimumFractionDigits: 2 })}):</strong> You currently hold <span class="text-emerald-400 font-mono">$${cashBalance.toLocaleString('en-US', { minimumFractionDigits: 2 })}</span> in cash and <span class="text-white font-mono">$${holdingsVal.toLocaleString('en-US', { minimumFractionDigits: 2 })}</span> across ${openPositions.length} active position(s). Recommended allocation: <strong>45% Wall Street Core (NVDA, AAPL, MSFT)</strong>, <strong>30% Reyval (REYV)</strong> for automated 3% dip rebounds, and <strong>25% 24/7 Bonds (${topBond.symbol})</strong> for continuous yield.`;
+    }
+
+    function copyPythonCode() {
+      const code = document.getElementById('python-code-block').innerText;
+      const ta = document.createElement('textarea');
+      ta.value = code;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      showToast('Python AI Advisor code copied to clipboard!', 'gold');
+    }
+
+    // ---------------------------------------------------------
+    // 7. UTILITIES (TAPE, TOASTS, RESIZE)
+    // ---------------------------------------------------------
+    function addTapeEntry(action, symbol, qty, price) {
+      const list = document.getElementById('live-tape-list');
+      if (!list) return;
+      const isBuy = action.includes('BUY');
+      const item = document.createElement('div');
+      item.className = 'flex items-center justify-between py-1.5 px-2.5 rounded-lg bg-black/40 border border-white/5';
+      item.innerHTML = `
+        <span class="${isBuy ? 'text-emerald-400' : 'text-red-400'} font-bold">${action} ${symbol}</span>
+        <span class="text-gray-300">${qty} @ $${price.toFixed(2)}</span>
+        <span class="text-gray-500 text-[10px]">${new Date().toLocaleTimeString()}</span>
+      `;
+      list.prepend(item);
+      if (list.children.length > 20) list.lastChild.remove();
+    }
+
+    function showToast(msg, tone = 'gold') {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const borderClass = tone === 'green' ? 'border-emerald-500/50 text-emerald-300' : tone === 'red' ? 'border-red-500/50 text-red-300' : 'border-gold/50 text-gold-light';
+      el.className = `pointer-events-auto bg-[#0f1116]/95 backdrop-blur-md border ${borderClass} px-4 py-3 rounded-xl shadow-2xl text-xs font-medium transition-all duration-300`;
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        setTimeout(() => el.remove(), 300);
+      }, 3200);
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    }
+
+    // Boot Application
+    window.addEventListener('DOMContentLoaded', () => {
+      populateTerminalSelector();
+      addTapeEntry('BUY', 'REYV', 25, 141.20);
+      addTapeEntry('BUY BOND', 'US10Y', 50, 98.30);
+      refreshLiveUI();
+
+      // Start live market engine (1.2s ticks)
+      setInterval(simulationTick, 1200);
+
+      // Responsive canvas redraw on resize
+      window.addEventListener('resize', () => {
+        if (currentPage === 'trading') drawCandlestickChart();
+        if (currentPage === 'bonds') drawBondAnalysisChart();
+        if (currentPage === 'portfolio') updateFutureProjection();
+      });
+    });
+  </script>
+</body>
+</html>
