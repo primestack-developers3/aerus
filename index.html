@@ -140,9 +140,117 @@
     .live-dot {
       animation: pulseGold 1.6s infinite ease-in-out;
     }
+
+    .auth-shell {
+      position: relative;
+      isolation: isolate;
+      background-color: #050505;
+      background-image:
+        linear-gradient(rgba(212, 175, 55, 0.035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(212, 175, 55, 0.035) 1px, transparent 1px),
+        radial-gradient(ellipse at 18% 82%, rgba(212, 175, 55, 0.09), transparent 42%),
+        linear-gradient(135deg, #050505, #0b0c0f 58%, #070707);
+      background-size: 44px 44px, 44px 44px, auto, auto;
+    }
+
+    .auth-panel {
+      background: linear-gradient(155deg, rgba(24, 26, 31, 0.96), rgba(8, 9, 11, 0.98));
+      border: 1px solid rgba(212, 175, 55, 0.24);
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.5), inset 0 1px rgba(243, 229, 171, 0.08);
+    }
+
+    .auth-enter {
+      animation: authEnter 650ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    }
+
+    @keyframes authEnter {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .auth-enter { animation: none; }
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col font-sans antialiased selection:bg-gold selection:text-black">
+
+  <section id="auth-screen" class="auth-shell min-h-screen flex items-center px-5 py-10 sm:px-8" aria-labelledby="auth-title">
+    <div class="auth-enter w-full max-w-6xl mx-auto grid lg:grid-cols-[1.05fr_0.95fr] gap-12 lg:gap-20 items-center">
+      <div class="max-w-xl">
+        <div class="flex items-center gap-3 mb-14">
+          <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-gold-light via-gold to-gold-dark p-px shadow-lg shadow-gold/20">
+            <div class="w-full h-full rounded-[11px] bg-[#090a0d] flex items-center justify-center">
+              <svg class="w-5 h-5 text-gold" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 17l6-6 4 4 8-8M14 7h7v7" />
+              </svg>
+            </div>
+          </div>
+          <div>
+            <div class="font-extrabold tracking-wider text-lg gold-gradient-text">AUREUS</div>
+            <div class="text-[10px] font-mono uppercase tracking-[0.18em] text-gray-500">Private market terminal</div>
+          </div>
+        </div>
+
+        <p class="font-mono text-[11px] uppercase tracking-[0.2em] text-gold mb-4">Wall Street 500 / 24-7 Bonds</p>
+        <h1 id="auth-title" class="text-4xl sm:text-5xl font-extrabold leading-tight text-white">Your market desk,<br><span class="gold-gradient-text">ready when you are.</span></h1>
+        <p class="mt-5 max-w-md text-sm leading-7 text-gray-400">Sign in to enter your trading simulator, follow live market movements, and manage your portfolio from one focused terminal.</p>
+
+        <div class="mt-10 flex flex-wrap gap-x-8 gap-y-4 border-t border-white/10 pt-5 text-[11px] font-mono uppercase tracking-wider text-gray-500">
+          <span><span class="text-gold">500</span> equities</span>
+          <span><span class="text-emerald-400">24/7</span> bond desk</span>
+          <span>Simulation mode</span>
+        </div>
+      </div>
+
+      <div class="auth-panel rounded-2xl p-6 sm:p-9 w-full max-w-lg lg:justify-self-end">
+        <div class="flex items-start justify-between gap-4 mb-8">
+          <div>
+            <p class="text-[10px] font-mono uppercase tracking-[0.18em] text-gold mb-2">Secure access</p>
+            <h2 class="text-2xl font-bold text-white">Sign in to AUREUS</h2>
+            <p class="text-sm text-gray-400 mt-2">Continue with your Google account.</p>
+          </div>
+          <span class="w-2 h-2 rounded-full bg-amber-400 mt-2" aria-hidden="true"></span>
+        </div>
+
+        <button id="google-signin" type="button" disabled class="w-full min-h-12 flex items-center justify-center gap-3 rounded-xl bg-white text-gray-900 font-semibold text-sm transition hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-55 focus:outline-none focus:ring-2 focus:ring-gold focus:ring-offset-2 focus:ring-offset-[#101115]">
+          <svg class="w-5 h-5" viewBox="0 0 48 48" aria-hidden="true">
+            <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5Z" transform="translate(0 4)" />
+            <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.76 7.18l7.73 6C44.42 38.05 46.98 31.9 46.98 24.55Z" />
+            <path fill="#FBBC05" d="M10.53 28.59A14.4 14.4 0 0 1 9.75 24c0-1.59.27-3.13.76-4.59l-7.98-6.19A23.9 23.9 0 0 0 0 24c0 3.87.93 7.53 2.56 10.78l7.97-6.19Z" transform="translate(0 4)" />
+            <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.9-5.8l-7.73-6c-2.14 1.44-4.89 2.3-8.17 2.3-6.26 0-11.57-4.22-13.46-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48Z" transform="translate(0 -4)" />
+          </svg>
+          <span id="google-signin-label">Continue with Google</span>
+        </button>
+
+        <div class="mt-4 flex items-start gap-2.5 rounded-lg border border-white/10 bg-black/25 px-3.5 py-3">
+          <span id="auth-status-dot" class="mt-1 w-2 h-2 shrink-0 rounded-full bg-amber-400"></span>
+          <p id="auth-status" role="status" aria-live="polite" class="text-xs leading-5 text-gray-400">Firebase setup required before Google sign-in is available.</p>
+        </div>
+
+        <div class="mt-7 border-t border-white/10 pt-5">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 class="text-sm font-semibold text-white">Need to connect Firebase?</h3>
+              <p class="text-xs text-gray-500 mt-1">Get the exact setup details from your project.</p>
+            </div>
+            <button id="copy-setup-prompt" type="button" class="px-3 py-2 rounded-lg border border-gold/40 bg-gold/10 text-gold-light hover:bg-gold/20 text-xs font-semibold transition focus:outline-none focus:ring-2 focus:ring-gold">Copy setup request</button>
+          </div>
+          <details class="mt-4 group">
+            <summary class="cursor-pointer text-xs text-gray-400 hover:text-white">View the request</summary>
+            <pre id="setup-prompt" class="mt-3 whitespace-pre-wrap rounded-lg bg-black/40 border border-white/10 p-3 text-[11px] leading-5 text-gray-400 font-mono">I'm finishing Google sign-in for my AUREUS web app in Firebase project aerues-d317c. Google sign-in is already enabled, and these authorized domains are already configured: localhost, aerues-d317c.firebaseapp.com, aerues-d317c.web.app, aureus-teal.vercel.app.
+
+Please guide me to Firebase Project Settings &gt; General and help me retrieve or verify only the missing Firebase Web App config values: apiKey and appId. If no Web App is registered yet, explain how to register one and find its config.
+
+Do not ask for passwords, OAuth client secrets, service-account keys, or other private credentials.</pre>
+          </details>
+          <p class="mt-4 text-[10px] leading-4 text-gray-600">Google authentication is handled by Firebase. This simulator does not process real trades or payments.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div id="app-shell" class="hidden">
 
   <!-- TOP NAVIGATION BAR -->
   <header class="sticky top-0 z-40 border-b border-gold/20 bg-[#070709]/95 backdrop-blur-xl">
@@ -196,6 +304,15 @@
           <div class="text-[10px] uppercase tracking-wider text-gray-400">Buying Power</div>
           <div id="header-cash" class="font-mono font-semibold text-sm text-emerald-400">$100,000.00</div>
         </div>
+      </div>
+      <div class="flex items-center gap-2.5 border-l border-white/10 pl-3">
+        <div class="hidden sm:block text-right max-w-40">
+          <div class="text-[9px] uppercase tracking-wider text-gray-500">Signed in</div>
+          <div id="authenticated-user-name" class="truncate text-xs font-medium text-gray-200">Google user</div>
+        </div>
+        <button id="auth-signout" type="button" title="Sign out" aria-label="Sign out" class="w-9 h-9 flex items-center justify-center rounded-lg border border-white/10 text-gray-400 hover:text-gold-light hover:border-gold/40 transition focus:outline-none focus:ring-2 focus:ring-gold">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0 0 13.5 3h-6A2.25 2.25 0 0 0 5.25 5.25v13.5A2.25 2.25 0 0 0 7.5 21h6a2.25 2.25 0 0 0 2.25-2.25V15M18 15l3-3m0 0-3-3m3 3H9" /></svg>
+        </button>
       </div>
     </div>
 
@@ -909,6 +1026,8 @@ if __name__ == "__main__":
       <div class="font-mono text-gold/80">Stocks &amp; Bonds Only &bull; Zero Crypto</div>
     </div>
   </footer>
+
+  </div>
 
   <!-- ========================================================= -->
   <!-- APPLICATION ENGINE & SIMULATION LOGIC                     -->
@@ -2034,6 +2153,113 @@ if __name__ == "__main__":
         if (currentPage === 'portfolio') updateFutureProjection();
       });
     });
+  </script>
+  <script>
+    window.AUREUS_FIREBASE_CONFIG = {
+      apiKey: "YOUR_FIREBASE_API_KEY",
+      authDomain: "aerues-d317c.firebaseapp.com",
+      projectId: "aerues-d317c",
+      appId: "YOUR_FIREBASE_APP_ID",
+      messagingSenderId: "211579394758",
+      storageBucket: "aerues-d317c.firebasestorage.app"
+    };
+  </script>
+  <script type="module">
+    import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+    import { getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+
+    const config = window.AUREUS_FIREBASE_CONFIG;
+    const requiredConfig = ['apiKey', 'authDomain', 'projectId', 'appId'];
+    const missingConfig = requiredConfig.filter(key => {
+      const value = config?.[key];
+      return typeof value !== 'string' || !value.trim() || value.includes('YOUR_');
+    });
+    const hasFirebaseConfig = missingConfig.length === 0;
+    const authScreen = document.getElementById('auth-screen');
+    const appShell = document.getElementById('app-shell');
+    const signInButton = document.getElementById('google-signin');
+    const signInLabel = document.getElementById('google-signin-label');
+    const statusText = document.getElementById('auth-status');
+    const statusDot = document.getElementById('auth-status-dot');
+    const setStatus = (message, tone = 'amber') => {
+      statusText.textContent = message;
+      statusDot.className = `mt-1 w-2 h-2 shrink-0 rounded-full ${tone === 'green' ? 'bg-emerald-400' : tone === 'red' ? 'bg-red-400' : 'bg-amber-400'}`;
+    };
+
+    const setupPrompt = document.getElementById('setup-prompt').textContent;
+    document.getElementById('copy-setup-prompt').addEventListener('click', async event => {
+      const button = event.currentTarget;
+      try {
+        await navigator.clipboard.writeText(setupPrompt);
+      } catch {
+        const temporaryInput = document.createElement('textarea');
+        temporaryInput.value = setupPrompt;
+        temporaryInput.style.position = 'fixed';
+        temporaryInput.style.opacity = '0';
+        document.body.appendChild(temporaryInput);
+        temporaryInput.select();
+        document.execCommand('copy');
+        temporaryInput.remove();
+      }
+      button.textContent = 'Request copied';
+      window.setTimeout(() => { button.textContent = 'Copy setup request'; }, 2200);
+    });
+
+    if (!hasFirebaseConfig) {
+      setStatus(`Add the missing Firebase web config values: ${missingConfig.join(', ')}.`);
+    } else {
+      try {
+        const app = initializeApp(config);
+        const auth = getAuth(app);
+        const googleProvider = new GoogleAuthProvider();
+        signInButton.disabled = false;
+        setStatus('Firebase connected. Google sign-in is ready.', 'green');
+
+        signInButton.addEventListener('click', async () => {
+          signInButton.disabled = true;
+          signInLabel.textContent = 'Connecting to Google...';
+          setStatus('Complete sign-in in the Google window.');
+          try {
+            await signInWithPopup(auth, googleProvider);
+          } catch (error) {
+            const messages = {
+              'auth/popup-closed-by-user': 'Sign-in was cancelled. You can try again when ready.',
+              'auth/popup-blocked': 'Your browser blocked the sign-in window. Allow pop-ups and try again.',
+              'auth/unauthorized-domain': 'Add this website hostname to Firebase Authorized domains.',
+              'auth/operation-not-allowed': 'Enable Google as a provider in Firebase Authentication.'
+            };
+            setStatus(messages[error.code] || 'Google sign-in failed. Check your Firebase settings and try again.', 'red');
+          } finally {
+            signInButton.disabled = false;
+            signInLabel.textContent = 'Continue with Google';
+          }
+        });
+
+        document.getElementById('auth-signout').addEventListener('click', async () => {
+          try {
+            await signOut(auth);
+          } catch {
+            showToast('Sign-out failed. Please try again.', 'red');
+          }
+        });
+
+        onAuthStateChanged(auth, user => {
+          if (user) {
+            document.getElementById('authenticated-user-name').textContent = user.displayName || user.email || 'Google user';
+            authScreen.classList.add('hidden');
+            appShell.classList.remove('hidden');
+          } else {
+            appShell.classList.add('hidden');
+            authScreen.classList.remove('hidden');
+            signInButton.disabled = false;
+            signInLabel.textContent = 'Continue with Google';
+            setStatus('Firebase connected. Sign in with Google to continue.', 'green');
+          }
+        });
+      } catch {
+        setStatus('Firebase could not initialize. Check the web app config values.', 'red');
+      }
+    }
   </script>
 </body>
 </html>
